@@ -1,0 +1,54 @@
+# DESKTOP -----------------
+# Delphi
+__history/
+__recovery/
+Win32/
+Win64/
+*.dcu
+*.local
+*.identcache
+*.stat
+*.tvsconfig
+*.dsk
+
+# Documentos e temporários
+desktop/docs/*.docx
+desktop/docs/*.tmp
+
+# App
+desktop/bin/*.exe
+desktop/bin/*.dll
+desktop/bin/config.ini
+
+# Bancos de dados
+*.fdb
+*.gdb
+*.fbk
+
+# MOBILE --------------
+# Python / Flask
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.flask_session/
+
+# Banco Firebird / dados locais
+*.fdb
+*.gdb
+*.fbk
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Editor / Sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

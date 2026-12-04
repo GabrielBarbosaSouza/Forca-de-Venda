@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clientes / Fornecedores — Ampla Tecnologia</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.ico') }}" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter"', 'sans-serif'],
+            display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            amplaDark: '#444444',
+            amplaDarker: '#303030',
+            amplaOrange: '#FF6A00',
+            amplaOrangeHover: '#E45E00',
+            amplaBg: '#F4F5F7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-amplaBg min-h-screen flex flex-col font-sans text-slate-800 antialiased">
+
+  <!-- MODAL INICIAL: TIPO DE CLIENTE -->
+  <div id="modalTipoInicial" class="fixed inset-0 bg-black/65 z-[70] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amplaOrange">Novo Cadastro</span>
+        <h2 class="font-display text-base font-bold text-amplaDark mt-0.5">Qual o tipo do cliente?</h2>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+          Pessoa Física define <strong>Física</strong> e <strong>Não Contribuinte</strong>. Demais casos definem <strong>Jurídica</strong> e <strong>Contribuinte</strong>.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="escolherTipoInicial('F')"
+          class="font-display py-3 px-3 rounded-xl bg-amplaDark hover:bg-amplaDarker text-white font-bold text-xs shadow-sm transition">
+          Pessoa Física
+        </button>
+        <button type="button" onclick="escolherTipoInicial('J')"
+          class="font-display py-3 px-3 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs shadow-sm transition">
+          Pessoa Jurídica
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER LATERAL -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 bg-black/55 z-40 transition-opacity"></div>
+  <aside id="drawerMenu" class="fixed top-0 left-0 bottom-0 w-72 max-w-[85%] bg-amplaDark text-white z-50 transform -translate-x-full transition-transform duration-200 ease-out flex flex-col shadow-2xl">
+    <div class="p-4 bg-amplaDarker border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla Tecnologia"
+          class="h-8 w-auto object-contain shrink-0" />
+        <div class="truncate">
+          <div class="font-display text-sm font-bold tracking-tight leading-none text-white truncate">Ampla Tecnologia</div>
+          <div class="text-[11px] text-orange-400 font-semibold mt-0.5">Força de Venda</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleDrawer(false)" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">✕</button>
+    </div>
+
+    <div class="p-3 space-y-2 border-b border-white/10">
+      <button type="button" onclick="toggleDrawer(false); incluirCliente()"
+        class="w-full py-3 px-3.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-display font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition">
+        <span>+ Incluir Cadastro</span>
+      </button>
+      <button type="button" onclick="toggleDrawer(false); focarBusca()"
+        class="w-full py-2.5 px-3.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 border border-white/10 active:scale-[0.99] transition">
+        <span>Buscar Cadastro</span>
+      </button>
+    </div>
+
+    <nav class="flex-1 py-3 px-3 space-y-1.5">
+      <div class="font-display text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-1">Módulos</div>
+      <a href="/pedidos" onclick="toggleDrawer(false)"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-300 hover:bg-white/10 font-medium text-xs transition">
+        <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-5 h-5 object-contain shrink-0 opacity-85" />
+        <span>Pedido de Venda</span>
+      </a>
+      <a href="/clientes" onclick="toggleDrawer(false)"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-amplaDarker border-l-4 border-amplaOrange text-white font-semibold text-xs shadow-sm">
+        <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-5 h-5 object-contain shrink-0" />
+        <span>Clientes / Fornecedores</span>
+      </a>
+    </nav>
+
+    <div class="p-3.5 bg-amplaDarker text-[11px] text-slate-300 border-t border-white/10">
+      <div class="flex items-center justify-between">
+        <span>Base: <strong class="text-white">Firebird 3.0</strong></span>
+        <span class="text-emerald-400 font-semibold">● Online</span>
+      </div>
+    </div>
+    <div class="h-1.5 bg-amplaOrange w-full"></div>
+  </aside>
+
+  <!-- TOP BAR -->
+  <header class="bg-amplaDark text-white px-3.5 sm:px-6 py-2.5 sticky top-0 z-20 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button type="button" onclick="toggleDrawer(true)" aria-label="Menu"
+          class="p-2.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-white active:scale-95 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla Tecnologia"
+            class="h-7 sm:h-8 w-auto object-contain shrink-0" />
+          <div class="truncate">
+            <div class="font-display text-xs sm:text-sm font-bold tracking-tight leading-none text-white truncate">Ampla Tecnologia</div>
+            <div class="text-[11px] text-orange-400 font-semibold leading-tight mt-0.5">Clientes / Fornecedores</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2">
+        <a href="/clientes" class="px-3 py-1.5 rounded-lg bg-amplaOrange text-white font-display font-bold text-xs">
+          Clientes / Fornecedores
+        </a>
+        <a href="/pedidos" class="px-3 py-1.5 rounded-lg bg-amplaDarker hover:bg-white/10 text-slate-200 font-display font-semibold text-xs transition">
+          Pedido de Venda
+        </a>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="badgeModoCadastro" class="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30 whitespace-nowrap">
+          Novo
+        </span>
+        <button type="button" onclick="incluirCliente()" title="Incluir novo cadastro"
+          class="px-3 py-2 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white active:scale-95 transition font-display font-bold text-xs">
+          + Novo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 pb-24 md:pb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- FORMULÁRIO -->
+      <div class="lg:col-span-6 space-y-3">
+        <form id="formCadastro" onsubmit="salvarCadastro(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h1 class="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-amplaDark">Dados do Cadastro (CPAFOR)</h1>
+            <span id="lblCodigoAtual" class="text-[11px] font-bold text-slate-400">Sequencial: Automático</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="cpf_cnpj" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">CPF / CNPJ *</label>
+              <input id="cpf_cnpj" type="text" inputmode="numeric" required placeholder="Somente números (até 14)"
+                oninput="formatarCpfCnpjInput(this)"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+            <div>
+              <label for="uf_doc" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">UF *</label>
+              <input id="uf_doc" type="text" maxlength="2" required value="SP"
+                oninput="this.value = this.value.replace(/[^a-zA-Z]/g, '').toUpperCase()"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <label for="nome_razao" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Nome / Razão Social *</label>
+            <input id="nome_razao" type="text" required placeholder="Nome completo ou razão social"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="tipo_pessoa" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Pessoa Tipo</label>
+              <select id="tipo_pessoa" onchange="sincronizarContribuintePorPessoa()"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white">
+                <option value="J">Jurídica</option>
+                <option value="F">Física</option>
+              </select>
+            </div>
+            <div>
+              <label for="contribuinte_icms" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">É Contribuinte?</label>
+              <select id="contribuinte_icms"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white">
+                <option value="C">Contribuinte</option>
+                <option value="N">Não Contribuinte</option>
+                <option value="I">Isento</option>
+              </select>
+            </div>
+            <div>
+              <label for="perfil_cadastro" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Tipo Pessoa *</label>
+              <select id="perfil_cadastro"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white">
+                <option value="C">Cliente</option>
+                <option value="F">Fornecedor</option>
+                <option value="I">Incompleto/Prospect</option>
+                <option value="A">Ambos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="ddd_fone" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">DDD</label>
+              <input id="ddd_fone" type="text" inputmode="numeric" maxlength="2" placeholder="17"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+            <div>
+              <label for="telefone" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Telefone (até 10 dígitos)</label>
+              <input id="telefone" type="text" inputmode="numeric" placeholder="(17) 3242-0000"
+                oninput="formatarTelefoneInput(this, 10)"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+            <div>
+              <label for="celular" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp (até 11 dígitos)</label>
+              <input id="celular" type="text" inputmode="numeric" placeholder="(17) 99999-0000"
+                oninput="formatarTelefoneInput(this, 11)"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="contato" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Nome de Contato *</label>
+              <input id="contato" type="text" required placeholder="Responsável / contato"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+            <div>
+              <label for="email" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">E-mail Principal *</label>
+              <input id="email" type="email" placeholder="contato@empresa.com"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <input id="sem_email" type="checkbox" class="rounded accent-amplaOrange w-4 h-4" />
+            <span>Não possui e-mail (grava "np")</span>
+          </label>
+
+          <!-- ENDEREÇO E DADOS COMPLEMENTARES -->
+          <div class="pt-1 border-t border-slate-100">
+            <button type="button" onclick="toggleComplementares()"
+              class="w-full flex items-center justify-between text-xs font-semibold text-slate-500 hover:text-amplaDark py-1.5 transition">
+              <span>Endereço e inscrição estadual</span>
+              <span id="setaComplementares" class="transition-transform duration-200">▾</span>
+            </button>
+
+            <div id="painelComplementares" class="hidden pt-2.5 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="nome_fantasia" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nome Fantasia</label>
+                  <input id="nome_fantasia" type="text"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+                <div>
+                  <label for="rg_ie" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Insc. Estadual / RG</label>
+                  <input id="rg_ie" type="text"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="cep" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">CEP *</label>
+                  <input id="cep" type="text" inputmode="numeric" maxlength="9" required
+                    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 8)"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+                <div>
+                  <label for="codigo_ibge" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Cód. IBGE Cidade</label>
+                  <input id="codigo_ibge" type="text" inputmode="numeric" maxlength="7"
+                    oninput="this.value = this.value.replace(/\D/g, '')"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="col-span-2">
+                  <label for="endereco" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Endereço *</label>
+                  <input id="endereco" type="text" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+                <div>
+                  <label for="numero" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Número *</label>
+                  <input id="numero" type="text" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label for="bairro" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bairro *</label>
+                  <input id="bairro" type="text" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+                <div>
+                  <label for="cidade" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Cidade *</label>
+                  <input id="cidade" type="text" required
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+                <div>
+                  <label for="complemento" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Complemento</label>
+                  <input id="complemento" type="text"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="submit" id="btnSalvarCadastro"
+              class="font-display py-3 px-4 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs sm:text-sm shadow-sm active:scale-[0.99] transition">
+              Salvar
+            </button>
+            <button type="button" onclick="cancelarEdicao()"
+              class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm active:scale-[0.99] transition">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- LISTA DE CADASTROS -->
+      <div class="lg:col-span-6 space-y-3">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
+          <div id="filtrosPerfil" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <button type="button" data-perfil="TODOS" onclick="selecionarPerfil('TODOS')"
+              class="perfil-btn px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-amplaOrange text-white shadow-sm transition">
+              Todos
+            </button>
+            <button type="button" data-perfil="C" onclick="selecionarPerfil('C')"
+              class="perfil-btn px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-amplaDark text-slate-200 hover:bg-amplaDarker transition">
+              Clientes
+            </button>
+            <button type="button" data-perfil="F" onclick="selecionarPerfil('F')"
+              class="perfil-btn px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-amplaDark text-slate-200 hover:bg-amplaDarker transition">
+              Fornecedores
+            </button>
+            <button type="button" data-perfil="A" onclick="selecionarPerfil('A')"
+              class="perfil-btn px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 bg-amplaDark text-slate-200 hover:bg-amplaDarker transition">
+              Ambos
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input id="inpBuscaCadastro" type="text" placeholder="Buscar por nome, código ou CPF/CNPJ..."
+                onkeydown="if(event.key==='Enter'){event.preventDefault();buscarCadastrosApi();}"
+                oninput="renderizarListaCadastros()"
+                class="w-full pl-3.5 pr-8 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white transition" />
+              <button type="button" id="btnLimparBuscaCadastro" onclick="limparBuscaCadastro()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">
+                ✕
+              </button>
+            </div>
+            <button type="button" onclick="buscarCadastrosApi()"
+              class="px-4 rounded-xl bg-amplaDark hover:bg-amplaDarker text-white text-xs font-bold shadow-sm active:scale-95 transition shrink-0">
+              Buscar
+            </button>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500">Cadastros na Base</h2>
+            <span id="contadorCadastros" class="text-xs font-bold text-amplaOrange">0 registros</span>
+          </div>
+          <div id="listaCadastros" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5"></div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- TOAST -->
+  <div id="toastFeedback" class="hidden fixed bottom-20 md:bottom-5 left-3.5 right-3.5 sm:left-auto sm:right-5 sm:max-w-sm z-40 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white flex items-center justify-between">
+    <span id="toastTexto">Mensagem</span>
+    <button type="button" onclick="fecharToast()" class="ml-3 text-white/80 hover:text-white font-bold">✕</button>
+  </div>
+
+  <!-- RODAPÉ MOBILE / TABLET -->
+  <footer class="md:hidden bg-white border-t border-slate-200 px-3.5 py-2 fixed bottom-0 left-0 right-0 z-20 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+    <div class="max-w-xl mx-auto grid grid-cols-2 gap-2">
+      <a href="/clientes"
+        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-orange-50 border border-amplaOrange text-amplaOrange font-display font-bold text-xs">
+        <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
+        <span>Clientes</span>
+      </a>
+      <a href="/pedidos"
+        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-display font-semibold text-xs transition">
+        <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+        <span>Pedidos</span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- CONFIRMAÇÃO -->
+  <div id="modalConfirmacao" class="hidden fixed inset-0 bg-black/65 z-[60] flex items-center justify-center p-5">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl space-y-3">
+      <h4 id="confTitulo" class="font-display text-sm font-bold text-amplaDark">Confirmar ação</h4>
+      <p id="confMensagem" class="text-xs text-slate-600 leading-relaxed">Deseja prosseguir?</p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="fecharConfirmacao(false)"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+          Não
+        </button>
+        <button type="button" onclick="fecharConfirmacao(true)"
+          class="font-display py-2.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs shadow-sm transition">
+          Sim, confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/clientes.js') }}"></script>
+</body>
+</html>

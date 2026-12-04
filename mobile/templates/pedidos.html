@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pedido de Venda — Ampla Tecnologia</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.ico') }}" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter"', 'sans-serif'],
+            display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            amplaDark: '#444444',
+            amplaDarker: '#303030',
+            amplaOrange: '#FF6A00',
+            amplaOrangeHover: '#E45E00',
+            amplaBg: '#F4F5F7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-amplaBg min-h-screen flex flex-col font-sans text-slate-800 antialiased">
+
+  <!-- DRAWER LATERAL -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 bg-black/55 z-40 transition-opacity"></div>
+  <aside id="drawerMenu" class="fixed top-0 left-0 bottom-0 w-72 max-w-[85%] bg-amplaDark text-white z-50 transform -translate-x-full transition-transform duration-200 ease-out flex flex-col shadow-2xl">
+    <div class="p-4 bg-amplaDarker border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla Tecnologia"
+          class="h-8 w-auto object-contain shrink-0" />
+        <div class="truncate">
+          <div class="font-display text-sm font-bold tracking-tight leading-none text-white truncate">Ampla Tecnologia</div>
+          <div class="text-[11px] text-orange-400 font-semibold mt-0.5">Força de Venda</div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleDrawer(false)" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">✕</button>
+    </div>
+
+    <div class="p-3 space-y-2 border-b border-white/10">
+      <button type="button" onclick="toggleDrawer(false); novoPedido()"
+        class="w-full py-3 px-3.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-display font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition">
+        <span>+ Novo Pedido</span>
+      </button>
+      <button type="button" onclick="toggleDrawer(false); abrirModalPedidos()"
+        class="w-full py-2.5 px-3.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 border border-white/10 active:scale-[0.99] transition">
+        <span>Pesquisar Pedidos</span>
+      </button>
+    </div>
+
+    <nav class="flex-1 py-3 px-3 space-y-1.5">
+      <div class="font-display text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-1">Módulos</div>
+      <a href="/pedidos" onclick="toggleDrawer(false)"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-amplaDarker border-l-4 border-amplaOrange text-white font-semibold text-xs shadow-sm">
+        <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-5 h-5 object-contain shrink-0" />
+        <span>Pedido de Venda</span>
+      </a>
+      <a href="/clientes" onclick="toggleDrawer(false)"
+        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-300 hover:bg-white/10 font-medium text-xs transition">
+        <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-5 h-5 object-contain shrink-0 opacity-85" />
+        <span>Clientes / Fornecedores</span>
+      </a>
+    </nav>
+
+    <div class="p-3.5 bg-amplaDarker text-[11px] text-slate-300 border-t border-white/10">
+      <div class="flex items-center justify-between">
+        <span>Base: <strong class="text-white">Firebird 3.0</strong></span>
+        <span class="text-emerald-400 font-semibold">● Online</span>
+      </div>
+    </div>
+    <div class="h-1.5 bg-amplaOrange w-full"></div>
+  </aside>
+
+  <!-- TOP BAR -->
+  <header class="bg-amplaDark text-white px-3.5 sm:px-6 py-2.5 sticky top-0 z-20 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button type="button" onclick="toggleDrawer(true)" aria-label="Menu"
+          class="p-2.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-white active:scale-95 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla Tecnologia"
+            class="h-7 sm:h-8 w-auto object-contain shrink-0" />
+          <div class="truncate">
+            <div class="font-display text-xs sm:text-sm font-bold tracking-tight leading-none text-white truncate">Ampla Tecnologia</div>
+            <div class="text-[11px] text-orange-400 font-semibold leading-tight mt-0.5">Pedido de Venda</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2">
+        <a href="/clientes" class="px-3 py-1.5 rounded-lg bg-amplaDarker hover:bg-white/10 text-slate-200 font-display font-semibold text-xs transition">
+          Clientes / Fornecedores
+        </a>
+        <a href="/pedidos" class="px-3 py-1.5 rounded-lg bg-amplaOrange text-white font-display font-bold text-xs">
+          Pedido de Venda
+        </a>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="badgeStatusTop" class="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
+          Novo Pedido
+        </span>
+        <button type="button" onclick="novoPedido()" title="Novo Pedido"
+          class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-white text-xs font-bold transition">
+          + Novo
+        </button>
+        <button type="button" onclick="abrirModalPedidos()" title="Pesquisar Pedidos"
+          class="px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-slate-200 hover:text-white active:scale-95 transition text-xs font-bold">
+          🔍
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ALERTA CANCELADO -->
+  <div id="bannerPedidoCancelado" class="hidden bg-rose-600 text-white px-4 py-2 text-xs font-bold text-center shrink-0 shadow">
+    ⚠️ Este pedido está cancelado e não pode ser alterado.
+  </div>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 pb-28 lg:pb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <div class="lg:col-span-7 space-y-3">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Sequencial</label>
+              <input id="edtSequencial" type="text" readonly value="Automático"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">N.º Pedido</label>
+              <input id="edtNumPedido" type="text" readonly value="Automático"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600" />
+            </div>
+            <div>
+              <label for="edtCodCliente" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Cliente (Cód.)</label>
+              <div class="flex gap-1">
+                <input id="edtCodCliente" type="text" inputmode="numeric" maxlength="8" placeholder="Cód."
+                  oninput="this.value = this.value.replace(/\D/g, '')"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();buscarClientePorCodigo();}"
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amplaOrange" />
+                <button type="button" onclick="abrirModalClientes()" title="Pesquisar cliente"
+                  class="px-2.5 rounded-xl bg-amplaDark text-white text-xs font-bold shrink-0">🔍</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">CNPJ / CPF</label>
+              <input id="edtCnpjCliente" type="text" readonly placeholder="Automático"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="min-w-0">
+              <p id="lblNomeCliente" class="font-display text-xs sm:text-sm font-bold text-slate-800 truncate">
+                Informe o código do cliente ou toque na lupa
+              </p>
+              <p id="lblSubCliente" class="text-[11px] text-slate-500 truncate">
+                CNPJ/CPF e dados puxados de CPAFOR
+              </p>
+            </div>
+            <button type="button" onclick="buscarClientePorCodigo()"
+              class="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-amplaOrange font-semibold text-xs border border-orange-200 shrink-0">
+              Carregar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
+            <div>
+              <label for="dtpDataPedido" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Data do Pedido</label>
+              <input id="dtpDataPedido" type="date"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+            </div>
+            <div>
+              <label for="dtpDataFaturado" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Data Faturado</label>
+              <input id="dtpDataFaturado" type="date"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-amplaOrange" />
+            </div>
+            <div>
+              <label for="edtCFOP" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">CFOP</label>
+              <input id="edtCFOP" type="text" inputmode="numeric" maxlength="4" value="5102"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-amplaOrange" />
+            </div>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <select id="cbxFormaRecebimento" aria-label="Forma de Recebimento"
+              class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amplaOrange">
+              <option value="PIX">Pix</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="CARTAO">Cartão</option>
+              <option value="BOLETO">Boleto / Prazo</option>
+            </select>
+
+            <button type="button" onclick="toggleDetalhesPedido()"
+              class="text-xs font-semibold text-slate-500 hover:text-amplaDark px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center gap-1 shrink-0 transition">
+              <span>Mais detalhes</span>
+              <span id="setaDetalhes" class="transition-transform duration-200">▾</span>
+            </button>
+          </div>
+
+          <div id="painelDetalhesPedido" class="hidden pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Empresa</label>
+              <select id="cbxEmpresa" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium">
+                <option value="1">1 - MAURA SALGADOS E REFEICOES LTDA</option>
+                <option value="2">2 - FILIAL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Utilizador</label>
+              <select id="cbxUsuario" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium">
+                <option value="1">1 - PADRÃO</option>
+                <option value="2">2 - GABRIEL SOUZA</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- BUSCA DE PRODUTOS -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input id="inpBuscaProduto" type="text" placeholder="Buscar produto por código ou descrição..."
+                onkeydown="if(event.key==='Enter'){event.preventDefault();buscarProdutosApi();}"
+                oninput="renderizarProdutos()"
+                class="w-full pl-3.5 pr-8 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white transition" />
+              <button type="button" id="btnLimparBusca" onclick="limparBuscaProduto()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">
+                ✕
+              </button>
+            </div>
+            <button type="button" onclick="buscarProdutosApi()"
+              class="px-4 rounded-xl bg-amplaDark hover:bg-amplaDarker text-white text-xs font-bold shadow-sm active:scale-95 transition shrink-0">
+              Buscar
+            </button>
+          </div>
+        </section>
+
+        <!-- GRUPOS LATERAIS LARANJA + PRODUTOS -->
+        <div class="flex gap-2.5 items-start">
+          <aside class="w-28 sm:w-36 shrink-0 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Grupos</div>
+            <div id="listaGrupos" class="flex flex-col gap-1.5"></div>
+          </aside>
+
+          <section id="listaProdutos" class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></section>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA (DESKTOP) -->
+      <aside class="hidden lg:block lg:col-span-5 sticky top-20">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-amplaDark text-white px-4 py-3 flex items-center justify-between">
+            <div>
+              <h2 class="font-display text-xs font-bold uppercase tracking-wider">Itens do Pedido</h2>
+              <p class="text-[11px] text-slate-300">Grelha de lançamento</p>
+            </div>
+            <span id="revQtdItensDesktop" class="text-xs font-bold text-orange-400">0 itens</span>
+          </div>
+
+          <div id="listaItensDesktop" class="p-3.5 space-y-2 max-h-[380px] overflow-y-auto">
+            <p class="text-xs text-slate-400 text-center py-6">Adicione produtos para montar o pedido.</p>
+          </div>
+
+          <div class="border-t border-slate-200 p-4 bg-slate-50/70 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">Valor Total</span>
+              <span id="revTotalDesktop" class="font-display text-lg font-bold text-amplaDark">R$ 0,00</span>
+            </div>
+
+            <button type="button" id="btnSalvarPedidoDesktop" onclick="salvarPedido()"
+              class="font-display w-full py-3 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-xs shadow-sm transition">
+              ✓ Gravar Pedido
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="cancelarPedido()"
+                class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
+                Cancelar Pedido
+              </button>
+              <button type="button" onclick="excluirPedido()"
+                class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- TOAST -->
+  <div id="toastFeedback" class="hidden fixed bottom-24 lg:bottom-5 left-3.5 right-3.5 sm:left-auto sm:right-5 sm:max-w-sm z-40 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white flex items-center justify-between">
+    <span id="toastTexto">Mensagem</span>
+    <button type="button" onclick="fecharToast()" class="ml-3 text-white/80 hover:text-white font-bold">✕</button>
+  </div>
+
+  <!-- RODAPÉ MOBILE / TABLET -->
+  <footer class="lg:hidden bg-white border-t border-slate-200 px-3.5 py-2.5 fixed bottom-0 left-0 right-0 z-20 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <button type="button" onclick="abrirModalRevisao()" class="flex items-center gap-2.5 text-left min-w-0 group">
+        <div class="relative w-11 h-11 rounded-xl bg-amplaDark text-white flex items-center justify-center shrink-0 group-active:scale-95 transition">
+          <img src="{{ url_for('static', filename='img/cart.png') }}" alt="Sacola" class="w-5 h-5 object-contain" />
+          <span id="badgeSacolaQtd" class="font-display absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-amplaOrange text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
+            0
+          </span>
+        </div>
+        <div class="min-w-0">
+          <span class="font-display text-[10px] font-bold uppercase tracking-wider text-slate-400 block leading-none">Valor Total</span>
+          <span id="lblTotalRodape" class="font-display text-base font-bold text-slate-900 leading-tight block truncate">R$ 0,00</span>
+        </div>
+      </button>
+
+      <button type="button" onclick="abrirModalRevisao()"
+        class="font-display px-4 py-3 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs shadow-md flex items-center gap-1.5 active:scale-95 transition shrink-0">
+        <span>Revisar Pedido</span>
+        <span class="text-sm leading-none">→</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL REVISÃO -->
+  <div id="modalRevisao" class="hidden fixed inset-0 bg-black/60 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
+    <div class="bg-amplaBg rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[90%] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <div class="bg-amplaDark text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-display text-xs font-bold uppercase tracking-wider">Revisão do Pedido</h3>
+          <p id="subtituloRevisao" class="text-[11px] text-slate-300">Confira os itens antes de gravar</p>
+        </div>
+        <button type="button" onclick="fecharModalRevisao()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+        <div id="alertaRevisaoCancelado" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs font-bold">
+          ⚠️ Este pedido está cancelado e não pode ser alterado.
+        </div>
+
+        <div class="bg-white p-3 rounded-2xl border border-slate-200 space-y-1.5 text-xs">
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 font-medium">Cliente:</span>
+            <span id="revCliente" class="font-bold text-slate-800 text-right truncate max-w-[260px]">-</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-400 font-medium">CFOP:</span>
+            <span id="revCfop" class="font-semibold text-slate-700">-</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="font-display text-[11px] font-bold uppercase tracking-wider text-slate-500">Itens do Pedido</span>
+            <span id="revQtdItens" class="text-[11px] font-bold text-amplaOrange">0 itens</span>
+          </div>
+          <div id="listaItensRevisao" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border-t border-slate-200 p-3.5 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold text-slate-500">Valor Total</span>
+          <span id="revTotalGeral" class="font-display text-lg font-bold text-amplaDark">R$ 0,00</span>
+        </div>
+
+        <button type="button" id="btnSalvarPedido" onclick="salvarPedido()"
+          class="font-display w-full py-3.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition">
+          <span>✓ Gravar Pedido</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button type="button" id="btnCancelarPedido" onclick="cancelarPedido()"
+            class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs active:scale-95 transition">
+            Cancelar Pedido
+          </button>
+          <button type="button" id="btnExcluirPedido" onclick="excluirPedido()"
+            class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs active:scale-95 transition">
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CLIENTES -->
+  <div id="modalClientes" class="hidden fixed inset-0 bg-black/60 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[85%] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <div class="bg-amplaDark text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-display text-xs font-bold uppercase tracking-wider">Selecionar Cliente (CPAFOR)</h3>
+          <p class="text-[11px] text-slate-300">Pesquisa pelo código FORCODIGO</p>
+        </div>
+        <button type="button" onclick="fecharModalClientes()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-slate-100 shrink-0">
+        <input id="inpBuscaClienteModal" type="text" placeholder="Digite o código ou nome..."
+          oninput="buscarClientesModalApi()"
+          class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
+      </div>
+
+      <div id="listaClientesModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL PEDIDOS SALVOS -->
+  <div id="modalPedidos" class="hidden fixed inset-0 bg-black/60 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[85%] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <div class="bg-amplaDark text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-display text-xs font-bold uppercase tracking-wider">Pedidos Salvos</h3>
+          <p class="text-[11px] text-slate-300">Toque num pedido para abrir</p>
+        </div>
+        <button type="button" onclick="fecharModalPedidos()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div id="listaPedidosModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- CONFIRMAÇÃO -->
+  <div id="modalConfirmacao" class="hidden fixed inset-0 bg-black/65 z-[60] flex items-center justify-center p-5">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl space-y-3">
+      <h4 id="confTitulo" class="font-display text-sm font-bold text-amplaDark">Confirmar ação</h4>
+      <p id="confMensagem" class="text-xs text-slate-600 leading-relaxed">Deseja prosseguir?</p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="fecharConfirmacao(false)"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+          Não
+        </button>
+        <button type="button" onclick="fecharConfirmacao(true)"
+          class="font-display py-2.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs shadow-sm transition">
+          Sim, confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/pedidos.js') }}"></script>
+</body>
+</html>
