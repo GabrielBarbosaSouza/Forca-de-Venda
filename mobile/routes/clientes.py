@@ -1,3 +1,4 @@
+import traceback
 from datetime import date
 from flask import Blueprint, request, jsonify
 from database import obter_conexao, converter_linhas_em_dicionarios
@@ -8,6 +9,23 @@ clientes_bp = Blueprint("clientes", __name__)
 def _somente_digitos(valor, limite=None):
     digitos = "".join(ch for ch in str(valor or "") if ch.isdigit())
     return digitos[:limite] if limite else digitos
+
+
+def _texto_ou_nulo(valor, limite=None):
+    texto = str(valor or "").strip()
+    if not texto:
+        return None
+    return texto[:limite] if limite else texto
+
+
+def _inteiro_ou_nulo(valor):
+    digitos = _somente_digitos(valor)
+    if not digitos:
+        return None
+    try:
+        return int(digitos)
+    except ValueError:
+        return None
 
 
 @clientes_bp.route("/api/clientes", methods=["GET"])
@@ -25,7 +43,7 @@ def listar_clientes():
                             SELECT FIRST 100
                                 FORCODIGO, FORCNPJ, FORNOME, FORFANTASIA,
                                 FORTIP, FORFISJURIDICA, FORCONTRIBUINTEICMS,
-                                FORCIDADE, FORESTADO, FORFONE, FORCELULAR, FORE-MAIL
+                                FORCIDADE, FORESTADO, FORFONE, FORCELULAR, FOREMAIL
                             FROM CPAFOR
                             WHERE UPPER(COALESCE(FORNOME, '')) LIKE ?
                                OR COALESCE(FORCNPJ, '') LIKE ?
@@ -62,6 +80,7 @@ def listar_clientes():
                 clientes = converter_linhas_em_dicionarios(cursor)
                 return jsonify({"status": "sucesso", "clientes": clientes})
     except Exception as erro:
+        traceback.print_exc()
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
@@ -92,6 +111,7 @@ def obter_cliente(codigo):
                     }), 404
                 return jsonify({"status": "sucesso", "cliente": registros[0]})
     except Exception as erro:
+        traceback.print_exc()
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
@@ -99,22 +119,26 @@ def obter_cliente(codigo):
 def salvar_cliente():
     dados = request.get_json(force=True) or {}
 
-    forcodigo = int(dados.get("forcodigo") or 0)
+    try:
+        forcodigo = int(dados.get("forcodigo") or 0)
+    except (TypeError, ValueError):
+        return jsonify({"status": "erro", "mensagem": "Código do cadastro inválido."}), 400
+
     forcnpj = _somente_digitos(dados.get("forcnpj"), 14)
-    forestado = str(dados.get("forestado") or "SP").strip().upper()[:2]
-    foriestadual = str(dados.get("foriestadual") or "").strip()[:20]
-    forfisjuridica = str(dados.get("forfisjuridica") or "F").strip().upper()[:1]
-    forcontribuinteicms = str(dados.get("forcontribuinteicms") or "N").strip().upper()[:1]
-    fortip = str(dados.get("fortip") or "C").strip().upper()[:1]
+    forestado = (str(dados.get("forestado") or "SP").strip().upper()[:2]) or "SP"
+    foriestadual = _texto_ou_nulo(dados.get("foriestadual"), 20)
+    forfisjuridica = (str(dados.get("forfisjuridica") or "F").strip().upper()[:1]) or "F"
+    forcontribuinteicms = (str(dados.get("forcontribuinteicms") or "N").strip().upper()[:1]) or "N"
+    fortip = (str(dados.get("fortip") or "C").strip().upper()[:1]) or "C"
     fornome = str(dados.get("fornome") or "").strip()[:100]
-    forfantasia = str(dados.get("forfantasia") or "").strip()[:100]
+    forfantasia = _texto_ou_nulo(dados.get("forfantasia"), 100)
     forcep = _somente_digitos(dados.get("forcep"), 8)
     forbairro = str(dados.get("forbairro") or "").strip()[:60]
-    forcodmunicipio = _somente_digitos(dados.get("forcodmunicipio"), 7)
+    forcodmunicipio = _inteiro_ou_nulo(dados.get("forcodmunicipio"))
     forcidade = str(dados.get("forcidade") or "").strip()[:60]
     forendereco = str(dados.get("forendereco") or "").strip()[:100]
     fornumerocasa = str(dados.get("fornumerocasa") or "").strip()[:15]
-    forcomplementoend = str(dados.get("forcomplementoend") or "").strip()[:60]
+    forcomplementoend = _texto_ou_nulo(dados.get("forcomplementoend"), 60)
 
     email_bruto = str(dados.get("foremail") or "").strip()[:100]
     foremail = "np" if (not email_bruto or email_bruto.lower() == "np") else email_bruto
@@ -161,19 +185,19 @@ def salvar_cliente():
                         [
                             forcnpj,
                             forestado,
-                            foriestadual or None,
+                            foriestadual,
                             forfisjuridica,
                             forcontribuinteicms,
                             fortip,
                             fornome,
-                            forfantasia or None,
+                            forfantasia,
                             forcep,
                             forbairro,
-                            forcodmunicipio or None,
+                            forcodmunicipio,
                             forcidade,
                             forendereco,
                             fornumerocasa,
-                            forcomplementoend or None,
+                            forcomplementoend,
                             foremail,
                             forcontato,
                             fordddfone,
@@ -188,8 +212,15 @@ def salvar_cliente():
                             "mensagem": "Cadastro não encontrado para atualização.",
                         }), 404
                 else:
-                    cursor.execute("SELECT COALESCE(MAX(FORCODIGO), 0) + 1 FROM CPAFOR")
-                    forcodigo = int(cursor.fetchone()[0])
+                    cursor.execute("SELECT FORCODIGO FROM CPAFOR WHERE FORCODIGO IS NOT NULL")
+                    codigos_numericos = []
+                    for (cod_bruto,) in cursor.fetchall():
+                        digitos = _somente_digitos(cod_bruto)
+                        if digitos:
+                            codigos_numericos.append(int(digitos))
+
+                    proximo_codigo = (max(codigos_numericos) + 1) if codigos_numericos else 1
+                    forcodigo = proximo_codigo
 
                     cursor.execute(
                         """
@@ -203,23 +234,23 @@ def salvar_cliente():
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         [
-                            forcodigo,
+                            str(proximo_codigo),
                             forcnpj,
                             forestado,
-                            foriestadual or None,
+                            foriestadual,
                             forfisjuridica,
                             forcontribuinteicms,
                             fortip,
                             fornome,
-                            forfantasia or None,
+                            forfantasia,
                             forcep,
                             forbairro,
-                            forcodmunicipio or None,
+                            forcodmunicipio,
                             forcidade,
                             date.today(),
                             forendereco,
                             fornumerocasa,
-                            forcomplementoend or None,
+                            forcomplementoend,
                             foremail,
                             forcontato,
                             fordddfone,
@@ -236,6 +267,7 @@ def salvar_cliente():
             "forcodigo": forcodigo,
         }), 201
     except Exception as erro:
+        traceback.print_exc()
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
@@ -244,6 +276,19 @@ def excluir_cliente(codigo):
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
+                cursor.execute(
+                    "SELECT FIRST 1 MOVCHAVE FROM MOVDOC WHERE MOVCLIFOR = ?",
+                    [codigo],
+                )
+                if cursor.fetchone():
+                    return jsonify({
+                        "status": "bloqueado",
+                        "mensagem": (
+                            f"Não é possível excluir o cadastro #{codigo} pois existem "
+                            "pedidos vinculados a ele (MOVDOC)."
+                        ),
+                    }), 409
+
                 cursor.execute("DELETE FROM CPAFOR WHERE FORCODIGO = ?", [codigo])
                 if cursor.rowcount == 0:
                     return jsonify({
@@ -257,4 +302,14 @@ def excluir_cliente(codigo):
             "mensagem": f"Cadastro #{codigo} excluído com sucesso.",
         })
     except Exception as erro:
-        return jsonify({"status": "erro", "mensagem": str(erro)}), 500
+        traceback.print_exc()
+        msg = str(erro)
+        if "FOREIGN KEY" in msg.upper() or "FK_MOVDOC" in msg.upper():
+            return jsonify({
+                "status": "bloqueado",
+                "mensagem": (
+                    f"Não é possível excluir o cadastro #{codigo} pois ele possui "
+                    "vínculos na base (MOVDOC)."
+                ),
+            }), 409
+        return jsonify({"status": "erro", "mensagem": msg}), 500

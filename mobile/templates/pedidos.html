@@ -10,16 +10,15 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter"', 'sans-serif'],
-            display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'sans-serif'],
-          },
           colors: {
-            amplaDark: '#444444',
-            amplaDarker: '#303030',
             amplaOrange: '#FF6A00',
-            amplaOrangeHover: '#E45E00',
-            amplaBg: '#F4F5F7',
+            amplaOrangeHover: '#E55E00',
+            amplaDark: '#262626',
+            amplaDarker: '#1C1C1C'
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+            display: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif']
           }
         }
       }
@@ -37,45 +36,49 @@
 </head>
 <body class="bg-amplaBg min-h-screen flex flex-col font-sans text-slate-800 antialiased">
 
-  <!-- DRAWER LATERAL -->
-  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 bg-black/55 z-40 transition-opacity"></div>
-  <aside id="drawerMenu" class="fixed top-0 left-0 bottom-0 w-72 max-w-[85%] bg-amplaDark text-white z-50 transform -translate-x-full transition-transform duration-200 ease-out flex flex-col shadow-2xl">
-    <div class="p-4 bg-amplaDarker border-b border-white/10 flex items-center justify-between">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla Tecnologia"
-          class="h-8 w-auto object-contain shrink-0" />
-        <div class="truncate">
-          <div class="font-display text-sm font-bold tracking-tight leading-none text-white truncate">Ampla Tecnologia</div>
-          <div class="text-[11px] text-orange-400 font-semibold mt-0.5">Força de Venda</div>
+  <!-- Drawer Lateral -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"></div>
+  <aside id="drawerMenu"
+    class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-amplaDark text-white flex flex-col justify-between transform -translate-x-full transition-transform duration-200 shadow-2xl">
+    <div>
+      <div class="p-4 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla" class="w-9 h-9 rounded-xl object-cover shrink-0" />
+          <div>
+            <p class="text-sm font-bold leading-tight">Ampla Tecnologia</p>
+            <p class="text-xs text-amplaOrange font-semibold">Força de Venda</p>
+          </div>
         </div>
+        <button type="button" onclick="toggleDrawer(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white">✕</button>
       </div>
-      <button type="button" onclick="toggleDrawer(false)" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">✕</button>
-    </div>
 
-    <div class="p-3 space-y-2 border-b border-white/10">
-      <button type="button" onclick="toggleDrawer(false); novoPedido()"
-        class="w-full py-3 px-3.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-display font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition">
-        <span>+ Novo Pedido</span>
-      </button>
-      <button type="button" onclick="toggleDrawer(false); abrirModalPedidos()"
-        class="w-full py-2.5 px-3.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 border border-white/10 active:scale-[0.99] transition">
-        <span>Pesquisar Pedidos</span>
-      </button>
-    </div>
+      <div class="p-3.5 space-y-2 border-b border-white/10">
+        <button type="button" onclick="toggleDrawer(false); novoPedido();"
+          class="w-full py-2.5 px-4 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white text-xs font-bold shadow-sm transition">
+          + Novo Pedido
+        </button>
+        <button type="button" onclick="toggleDrawer(false); abrirModalPedidos();"
+          class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold transition">
+          Pesquisar Pedidos
+        </button>
+      </div>
 
-    <nav class="flex-1 py-3 px-3 space-y-1.5">
-      <div class="font-display text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-1">Módulos</div>
-      <a href="/pedidos" onclick="toggleDrawer(false)"
-        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl bg-amplaDarker border-l-4 border-amplaOrange text-white font-semibold text-xs shadow-sm">
-        <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-5 h-5 object-contain shrink-0" />
-        <span>Pedido de Venda</span>
-      </a>
-      <a href="/clientes" onclick="toggleDrawer(false)"
-        class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-300 hover:bg-white/10 font-medium text-xs transition">
-        <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-5 h-5 object-contain shrink-0 opacity-85" />
-        <span>Clientes / Fornecedores</span>
-      </a>
-    </nav>
+      <div class="p-3.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Módulos</p>
+        <nav class="space-y-1.5">
+          <a href="/pedidos"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border-l-4 border-amplaOrange text-white text-xs font-bold">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Pedido de Venda</span>
+          </a>
+          <a href="/clientes"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold transition">
+            <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Clientes / Fornecedores</span>
+          </a>
+        </nav>
+      </div>
+    </div>
 
     <div class="p-3.5 bg-amplaDarker text-[11px] text-slate-300 border-t border-white/10">
       <div class="flex items-center justify-between gap-2">
@@ -83,7 +86,6 @@
         <span class="text-emerald-400 font-semibold shrink-0">● Online</span>
       </div>
     </div>
-    <div class="h-1.5 bg-amplaOrange w-full"></div>
   </aside>
 
   <!-- TOP BAR -->
@@ -107,14 +109,14 @@
         </div>
       </div>
 
-      <div class="hidden md:flex items-center gap-2">
-        <a href="/clientes" class="px-3 py-1.5 rounded-lg bg-amplaDarker hover:bg-white/10 text-slate-200 font-display font-semibold text-xs transition">
+      <nav class="hidden md:flex items-center gap-2">
+        <a href="/clientes" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">
           Clientes / Fornecedores
         </a>
-        <a href="/pedidos" class="px-3 py-1.5 rounded-lg bg-amplaOrange text-white font-display font-bold text-xs">
+        <a href="/pedidos" class="px-3.5 py-1.5 rounded-xl bg-amplaOrange text-white text-xs font-bold shadow-sm">
           Pedido de Venda
         </a>
-      </div>
+      </nav>
 
       <div class="flex items-center gap-1.5 shrink-0">
         <span id="badgeStatusTop" class="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
@@ -122,11 +124,11 @@
         </span>
         <button type="button" onclick="novoPedido()" title="Novo Pedido"
           class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-white text-xs font-bold transition">
-          + Novo
+          Incluir Pedido
         </button>
         <button type="button" onclick="abrirModalPedidos()" title="Pesquisar Pedidos"
           class="px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-slate-200 hover:text-white active:scale-95 transition text-xs font-bold">
-          🔍
+          Pesquisar Pedido
         </button>
       </div>
     </div>
