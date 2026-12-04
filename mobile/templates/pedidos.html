@@ -79,7 +79,12 @@
 
     <div class="p-3.5 bg-amplaDarker text-[11px] text-slate-300 border-t border-white/10">
       <div class="flex items-center justify-between">
-        <span>Base: <strong class="text-white">Firebird 3.0</strong></span>
+        <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <span class="truncate pr-2">Base: <strong class="text-slate-200">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
+          <span class="flex items-center gap-1.5 text-emerald-400 font-semibold shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online
+          </span>
+        </div>
         <span class="text-emerald-400 font-semibold">● Online</span>
       </div>
     </div>
@@ -231,13 +236,12 @@
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Utilizador</label>
-              <select id="cbxUsuario" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium">
-                <option value="1">1 - PADRÃO</option>
-                <option value="2">2 - GABRIEL SOUZA</option>
+              <label for="cbxUsuario" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Usuário</label>
+              <select id="cbxUsuario"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium focus:outline-none focus:border-amplaOrange">
+                <option value="">Carregando...</option>
               </select>
             </div>
-          </div>
         </section>
 
         <!-- BUSCA DE PRODUTOS -->

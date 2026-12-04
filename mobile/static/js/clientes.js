@@ -349,3 +349,29 @@ function exibirToast(msg, tipo) {
 function fecharToast() {
   document.getElementById('toastFeedback').classList.add('hidden');
 }
+
+function aplicarMascaraCEP(input) {
+  const digitos = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+  input.value = digitos.length > 5
+    ? `${digitos.slice(0, 5)}-${digitos.slice(5)}`
+    : digitos;
+}
+
+function alternarNaoPossuiEmail(checkbox) {
+  const inpEmail = document.getElementById('edtEmail');
+  if (!inpEmail) return;
+
+  if (checkbox.checked) {
+    inpEmail.value = 'np';
+    inpEmail.readOnly = true;
+    inpEmail.classList.remove('text-slate-800', 'bg-slate-50');
+    inpEmail.classList.add('text-rose-600', 'font-bold', 'bg-rose-50/60');
+  } else {
+    if (inpEmail.value.trim().toLowerCase() === 'np') {
+      inpEmail.value = '';
+    }
+    inpEmail.readOnly = false;
+    inpEmail.classList.remove('text-rose-600', 'font-bold', 'bg-rose-50/60');
+    inpEmail.classList.add('text-slate-800', 'bg-slate-50');
+  }
+}

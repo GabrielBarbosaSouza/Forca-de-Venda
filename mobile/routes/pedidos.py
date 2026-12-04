@@ -37,6 +37,26 @@ def listar_grupos():
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
+@pedidos_bp.route("/api/usuarios", methods=["GET"])
+def listar_usuarios():
+    try:
+        with obter_conexao() as conexao:
+            with conexao.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT USUCODIGO, USUNOME
+                    FROM USUARIO
+                    WHERE USUATIVO = 'A'
+                      AND UPPER(TRIM(COALESCE(USUNOME, ''))) <> 'MASTER'
+                    ORDER BY USUNOME
+                    """
+                )
+                usuarios = converter_linhas_em_dicionarios(cursor)
+                return jsonify({"status": "sucesso", "usuarios": usuarios})
+    except Exception as erro:
+        return jsonify({"status": "erro", "mensagem": str(erro)}), 500
+    
+    
 @pedidos_bp.route("/api/produtos", methods=["GET"])
 def listar_produtos():
     termo_busca = (request.args.get("busca") or "").strip().upper()

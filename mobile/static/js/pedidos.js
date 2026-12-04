@@ -18,9 +18,40 @@ window.addEventListener('DOMContentLoaded', () => {
   if (dtpFaturado) dtpFaturado.value = hoje;
 
   buscarGruposApi();
+  buscarUsuariosApi();
   buscarProdutosApi();
   atualizarCarrinhoUI();
 });
+
+async function buscarUsuariosApi() {
+  const select = document.getElementById('cbxUsuario');
+  if (!select) return;
+
+  try {
+    const resp = await fetch('/api/usuarios');
+    const data = await resp.json();
+    const usuarios = (resp.ok && data.status === 'sucesso') ? (data.usuarios || []) : [];
+
+    const filtrados = usuarios.filter(u => {
+      const nome = String(u.usunome ?? u.USUNOME ?? '').trim().toUpperCase();
+      return nome !== '' && nome !== 'MASTER';
+    });
+
+    if (filtrados.length === 0) {
+      select.innerHTML = '<option value="">Nenhum utilizador disponível</option>';
+      return;
+    }
+
+    select.innerHTML = filtrados.map(u => {
+      const cod = String(u.usucodigo ?? u.USUCODIGO ?? '').trim();
+      const nome = String(u.usunome ?? u.USUNOME ?? '').trim();
+      return `<option value="${cod}">${cod} - ${nome}</option>`;
+    }).join('');
+  } catch (_) {
+    select.innerHTML = '<option value="">Erro ao carregar utilizadores</option>';
+    exibirToast('Erro ao carregar utilizadores.', 'erro');
+  }
+}
 
 function formatarBRL(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
