@@ -162,7 +162,7 @@
                   onkeydown="if(event.key==='Enter'){event.preventDefault();buscarClientePorCodigo();}"
                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amplaOrange" />
                 <button type="button" onclick="abrirModalClientes()" title="Pesquisar cliente"
-                  class="px-2.5 rounded-xl bg-amplaDark text-white text-xs font-bold shrink-0">🔍</button>
+                  class="px-2.5 rounded-xl bg-amplaDark text-white text-xs font-bold shrink-0">...</button>
               </div>
             </div>
             <div>
@@ -175,10 +175,10 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <div class="min-w-0">
               <p id="lblNomeCliente" class="font-display text-xs sm:text-sm font-bold text-slate-800 truncate">
-                Informe o código do cliente ou toque na lupa
+                Informe o código do cliente - Toque em "..." para pesquisar
               </p>
               <p id="lblSubCliente" class="text-[11px] text-slate-500 truncate">
-                CNPJ/CPF e dados puxados de CPAFOR
+                CNPJ/CPF e dados puxados de clientes ou fornecedores.
               </p>
             </div>
             <button type="button" onclick="buscarClientePorCodigo()"

@@ -1,67 +1,88 @@
+from datetime import date
 from flask import Blueprint, request, jsonify
 from database import obter_conexao, converter_linhas_em_dicionarios
 
 clientes_bp = Blueprint("clientes", __name__)
 
 
+def _somente_digitos(valor, limite=None):
+    digitos = "".join(ch for ch in str(valor or "") if ch.isdigit())
+    return digitos[:limite] if limite else digitos
+
+
 @clientes_bp.route("/api/clientes", methods=["GET"])
 def listar_clientes():
-    termo_busca = (request.args.get("busca") or "").strip().upper()
-
+    busca = (request.args.get("busca") or "").strip().upper()
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
-                if termo_busca:
-                    filtro_like = f"%{termo_busca}%"
-                    cursor.execute(
-                        """
-                        SELECT FIRST 50
-                            FORCODIGO, FORNOME, FORFANTASIA, FORCNPJ,
-                            FORCIDADE, FORESTADO, FORCELULAR, FORTIP
-                        FROM CPAFOR
-                        WHERE UPPER(FORNOME) LIKE ?
-                           OR UPPER(COALESCE(FORFANTASIA, '')) LIKE ?
-                           OR FORCNPJ LIKE ?
-                           OR CAST(FORCODIGO AS VARCHAR(20)) LIKE ?
-                        ORDER BY FORCODIGO DESC
-                        """,
-                        [filtro_like, filtro_like, filtro_like, filtro_like],
-                    )
+                if busca:
+                    like_termo = f"%{busca}%"
+                    digitos_busca = _somente_digitos(busca)
+                    if digitos_busca:
+                        cursor.execute(
+                            """
+                            SELECT FIRST 100
+                                FORCODIGO, FORCNPJ, FORNOME, FORFANTASIA,
+                                FORTIP, FORFISJURIDICA, FORCONTRIBUINTEICMS,
+                                FORCIDADE, FORESTADO, FORFONE, FORCELULAR, FORE-MAIL
+                            FROM CPAFOR
+                            WHERE UPPER(COALESCE(FORNOME, '')) LIKE ?
+                               OR COALESCE(FORCNPJ, '') LIKE ?
+                               OR CAST(FORCODIGO AS VARCHAR(20)) LIKE ?
+                            ORDER BY FORCODIGO DESC
+                            """,
+                            [like_termo, f"%{digitos_busca}%", f"%{digitos_busca}%"],
+                        )
+                    else:
+                        cursor.execute(
+                            """
+                            SELECT FIRST 100
+                                FORCODIGO, FORCNPJ, FORNOME, FORFANTASIA,
+                                FORTIP, FORFISJURIDICA, FORCONTRIBUINTEICMS,
+                                FORCIDADE, FORESTADO, FORFONE, FORCELULAR, FOREMAIL
+                            FROM CPAFOR
+                            WHERE UPPER(COALESCE(FORNOME, '')) LIKE ?
+                               OR UPPER(COALESCE(FORFANTASIA, '')) LIKE ?
+                            ORDER BY FORCODIGO DESC
+                            """,
+                            [like_termo, like_termo],
+                        )
                 else:
                     cursor.execute(
                         """
-                        SELECT FIRST 50
-                            FORCODIGO, FORNOME, FORFANTASIA, FORCNPJ,
-                            FORCIDADE, FORESTADO, FORCELULAR, FORTIP
+                        SELECT FIRST 100
+                            FORCODIGO, FORCNPJ, FORNOME, FORFANTASIA,
+                            FORTIP, FORFISJURIDICA, FORCONTRIBUINTEICMS,
+                            FORCIDADE, FORESTADO, FORFONE, FORCELULAR, FOREMAIL
                         FROM CPAFOR
                         ORDER BY FORCODIGO DESC
                         """
                     )
-
                 clientes = converter_linhas_em_dicionarios(cursor)
                 return jsonify({"status": "sucesso", "clientes": clientes})
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
-@clientes_bp.route("/api/clientes/<int:codigo_cliente>", methods=["GET"])
-def obter_cliente(codigo_cliente):
+@clientes_bp.route("/api/clientes/<int:codigo>", methods=["GET"])
+def obter_cliente(codigo):
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
                 cursor.execute(
                     """
                     SELECT FIRST 1
-                        FORCODIGO, FORFISJURIDICA, FORCONTRIBUINTEICMS,
-                        FORCNPJ, FORESTADO, FORIESTADUAL,
-                        FORNOME, FORFANTASIA, FORTIP, FORCEP,
-                        FORBAIRRO, FORCODMUNICIPIO, FORCIDADE, FORDTCADASTRO,
+                        FORCODIGO, FORCNPJ, FORESTADO, FORIESTADUAL,
+                        FORFISJURIDICA, FORCONTRIBUINTEICMS, FORTIP,
+                        FORNOME, FORFANTASIA, FORCEP, FORBAIRRO,
+                        FORCODMUNICIPIO, FORCIDADE, FORDTCADASTRO,
                         FORENDERECO, FORNUMEROCASA, FORCOMPLEMENTOEND,
                         FOREMAIL, FORCONTATO, FORDDDFONE, FORFONE, FORCELULAR
                     FROM CPAFOR
                     WHERE FORCODIGO = ?
                     """,
-                    [codigo_cliente],
+                    [codigo],
                 )
                 registros = converter_linhas_em_dicionarios(cursor)
                 if not registros:
@@ -69,7 +90,6 @@ def obter_cliente(codigo_cliente):
                         "status": "nao_encontrado",
                         "mensagem": "Cadastro não encontrado.",
                     }), 404
-
                 return jsonify({"status": "sucesso", "cliente": registros[0]})
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
@@ -79,82 +99,51 @@ def obter_cliente(codigo_cliente):
 def salvar_cliente():
     dados = request.get_json(force=True) or {}
 
-    usuario_logado = str(dados.get("usuario_logado") or "").strip().upper()
-    if usuario_logado == "MASTER":
-        return jsonify({
-            "status": "bloqueado",
-            "mensagem": "Utilizador MASTER não tem permissão para cadastrar ou alterar clientes.",
-        }), 403
-
-    codigo_cliente = int(dados.get("codigo_cliente") or 0)
-    forfisjuridica = str(dados.get("forfisjuridica") or "J").strip().upper()[:1]
-    forcontribuinteicms = str(dados.get("forcontribuinteicms") or "C").strip().upper()[:1]
-    forcnpj = str(dados.get("forcnpj") or "").strip()
+    forcodigo = int(dados.get("forcodigo") or 0)
+    forcnpj = _somente_digitos(dados.get("forcnpj"), 14)
     forestado = str(dados.get("forestado") or "SP").strip().upper()[:2]
-    foriestadual = str(dados.get("foriestadual") or "").strip()
-    fornome = str(dados.get("fornome") or "").strip()
-    forfantasia = str(dados.get("forfantasia") or "").strip()
+    foriestadual = str(dados.get("foriestadual") or "").strip()[:20]
+    forfisjuridica = str(dados.get("forfisjuridica") or "F").strip().upper()[:1]
+    forcontribuinteicms = str(dados.get("forcontribuinteicms") or "N").strip().upper()[:1]
     fortip = str(dados.get("fortip") or "C").strip().upper()[:1]
-    forcep = str(dados.get("forcep") or "").strip()
-    forbairro = str(dados.get("forbairro") or "").strip()
-    forcodmunicipio = str(dados.get("forcodmunicipio") or "").strip()
-    forcidade = str(dados.get("forcidade") or "").strip()
-    forendereco = str(dados.get("forendereco") or "").strip()
-    fornumerocasa = str(dados.get("fornumerocasa") or "").strip()
-    forcomplementoend = str(dados.get("forcomplementoend") or "").strip()
-    forcontato = str(dados.get("forcontato") or "").strip()
-    fordddfone = str(dados.get("fordddfone") or "").strip()
-    forfone = str(dados.get("forfone") or "").strip()
-    forcelular = str(dados.get("forcelular") or "").strip()
-    sem_email = bool(dados.get("sem_email", False))
-    foremail = str(dados.get("foremail") or "").strip()
+    fornome = str(dados.get("fornome") or "").strip()[:100]
+    forfantasia = str(dados.get("forfantasia") or "").strip()[:100]
+    forcep = _somente_digitos(dados.get("forcep"), 8)
+    forbairro = str(dados.get("forbairro") or "").strip()[:60]
+    forcodmunicipio = _somente_digitos(dados.get("forcodmunicipio"), 7)
+    forcidade = str(dados.get("forcidade") or "").strip()[:60]
+    forendereco = str(dados.get("forendereco") or "").strip()[:100]
+    fornumerocasa = str(dados.get("fornumerocasa") or "").strip()[:15]
+    forcomplementoend = str(dados.get("forcomplementoend") or "").strip()[:60]
 
-    obrigatorios = {
-        "CPF / CNPJ": forcnpj,
-        "UF": forestado,
-        "Nome / Razão Social": fornome,
-        "CEP": forcep,
-        "Bairro": forbairro,
-        "Cidade": forcidade,
-        "Endereço": forendereco,
-        "Número": fornumerocasa,
-        "Nome de Contato": forcontato,
-    }
-    for rotulo, valor in obrigatorios.items():
-        if not valor:
-            return jsonify({
-                "status": "erro",
-                "mensagem": f"Preencha o campo obrigatório: {rotulo}.",
-            }), 400
+    email_bruto = str(dados.get("foremail") or "").strip()[:100]
+    foremail = "np" if (not email_bruto or email_bruto.lower() == "np") else email_bruto
 
-    if sem_email or not foremail:
-        foremail = "np"
+    forcontato = str(dados.get("forcontato") or "").strip()[:60]
+    fordddfone = _somente_digitos(dados.get("fordddfone"), 2)
+    forfone = _somente_digitos(dados.get("forfone"), 10)
+    forcelular = _somente_digitos(dados.get("forcelular"), 11)
+
+    if not fornome:
+        return jsonify({"status": "erro", "mensagem": "Informe o Nome / Razão Social."}), 400
+    if not forcnpj:
+        return jsonify({"status": "erro", "mensagem": "Informe o CPF / CNPJ."}), 400
 
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
-                if codigo_cliente > 0:
-                    cursor.execute(
-                        "SELECT FIRST 1 FORCODIGO FROM CPAFOR WHERE FORCODIGO = ?",
-                        [codigo_cliente],
-                    )
-                    if not cursor.fetchone():
-                        return jsonify({
-                            "status": "nao_encontrado",
-                            "mensagem": "Cadastro não encontrado para atualização.",
-                        }), 404
-
+                if forcodigo > 0:
                     cursor.execute(
                         """
                         UPDATE CPAFOR SET
-                            FORFISJURIDICA = ?,
-                            FORCONTRIBUINTEICMS = ?,
                             FORCNPJ = ?,
                             FORESTADO = ?,
                             FORIESTADUAL = ?,
+                            FORFISJURIDICA = ?,
+                            FORCONTRIBUINTEICMS = ?,
+                            FORTIP = ?,
                             FORNOME = ?,
                             FORFANTASIA = ?,
-                            FORTIP = ?,
                             FORCEP = ?,
                             FORBAIRRO = ?,
                             FORCODMUNICIPIO = ?,
@@ -170,62 +159,67 @@ def salvar_cliente():
                         WHERE FORCODIGO = ?
                         """,
                         [
-                            forfisjuridica,
-                            forcontribuinteicms,
                             forcnpj,
                             forestado,
-                            foriestadual,
-                            fornome,
-                            forfantasia,
+                            foriestadual or None,
+                            forfisjuridica,
+                            forcontribuinteicms,
                             fortip,
+                            fornome,
+                            forfantasia or None,
                             forcep,
                             forbairro,
-                            forcodmunicipio,
+                            forcodmunicipio or None,
                             forcidade,
                             forendereco,
                             fornumerocasa,
-                            forcomplementoend,
+                            forcomplementoend or None,
                             foremail,
                             forcontato,
                             fordddfone,
                             forfone,
                             forcelular,
-                            codigo_cliente,
+                            forcodigo,
                         ],
                     )
-                    acao_realizada = "atualizado"
+                    if cursor.rowcount == 0:
+                        return jsonify({
+                            "status": "nao_encontrado",
+                            "mensagem": "Cadastro não encontrado para atualização.",
+                        }), 404
                 else:
                     cursor.execute("SELECT COALESCE(MAX(FORCODIGO), 0) + 1 FROM CPAFOR")
-                    codigo_cliente = int(cursor.fetchone()[0])
+                    forcodigo = int(cursor.fetchone()[0])
 
                     cursor.execute(
                         """
                         INSERT INTO CPAFOR (
-                            FORCODIGO, FORFISJURIDICA, FORCONTRIBUINTEICMS,
-                            FORCNPJ, FORESTADO, FORIESTADUAL,
-                            FORNOME, FORFANTASIA, FORTIP, FORCEP,
-                            FORBAIRRO, FORCODMUNICIPIO, FORCIDADE, FORDTCADASTRO,
+                            FORCODIGO, FORCNPJ, FORESTADO, FORIESTADUAL,
+                            FORFISJURIDICA, FORCONTRIBUINTEICMS, FORTIP,
+                            FORNOME, FORFANTASIA, FORCEP, FORBAIRRO,
+                            FORCODMUNICIPIO, FORCIDADE, FORDTCADASTRO,
                             FORENDERECO, FORNUMEROCASA, FORCOMPLEMENTOEND,
                             FOREMAIL, FORCONTATO, FORDDDFONE, FORFONE, FORCELULAR
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_DATE, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         [
-                            codigo_cliente,
-                            forfisjuridica,
-                            forcontribuinteicms,
+                            forcodigo,
                             forcnpj,
                             forestado,
-                            foriestadual,
-                            fornome,
-                            forfantasia,
+                            foriestadual or None,
+                            forfisjuridica,
+                            forcontribuinteicms,
                             fortip,
+                            fornome,
+                            forfantasia or None,
                             forcep,
                             forbairro,
-                            forcodmunicipio,
+                            forcodmunicipio or None,
                             forcidade,
+                            date.today(),
                             forendereco,
                             fornumerocasa,
-                            forcomplementoend,
+                            forcomplementoend or None,
                             foremail,
                             forcontato,
                             fordddfone,
@@ -233,49 +227,34 @@ def salvar_cliente():
                             forcelular,
                         ],
                     )
-                    acao_realizada = "cadastrado"
 
             conexao.commit()
 
         return jsonify({
             "status": "sucesso",
-            "mensagem": f"Cadastro #{codigo_cliente} {acao_realizada} com sucesso.",
-            "codigo_cliente": codigo_cliente,
-        }), 201 if acao_realizada == "cadastrado" else 200
+            "mensagem": f"Cadastro #{forcodigo} salvo com sucesso.",
+            "forcodigo": forcodigo,
+        }), 201
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
 
-@clientes_bp.route("/api/clientes/<int:codigo_cliente>", methods=["DELETE"])
-def excluir_cliente(codigo_cliente):
+@clientes_bp.route("/api/clientes/<int:codigo>", methods=["DELETE"])
+def excluir_cliente(codigo):
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
-                cursor.execute(
-                    "SELECT FIRST 1 1 FROM MOVDOC WHERE MOVCLIFOR = ?",
-                    [codigo_cliente],
-                )
-                if cursor.fetchone():
-                    return jsonify({
-                        "status": "bloqueado",
-                        "mensagem": "Não é possível excluir este registo pois já possui pedidos vinculados.",
-                    }), 409
-
-                cursor.execute(
-                    "DELETE FROM CPAFOR WHERE FORCODIGO = ?",
-                    [codigo_cliente],
-                )
+                cursor.execute("DELETE FROM CPAFOR WHERE FORCODIGO = ?", [codigo])
                 if cursor.rowcount == 0:
                     return jsonify({
                         "status": "nao_encontrado",
-                        "mensagem": "Cadastro não encontrado na base.",
+                        "mensagem": "Cadastro não encontrado.",
                     }), 404
-
             conexao.commit()
 
         return jsonify({
             "status": "sucesso",
-            "mensagem": f"Cadastro #{codigo_cliente} excluído com sucesso.",
+            "mensagem": f"Cadastro #{codigo} excluído com sucesso.",
         })
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500

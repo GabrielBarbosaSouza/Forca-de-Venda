@@ -189,19 +189,26 @@ def obter_pedido(chave_pedido):
 def salvar_pedido():
     dados = request.get_json(force=True) or {}
 
-    codigo_cliente = int(dados.get("codigo_cliente") or 0)
+    try:
+        codigo_cliente = int(dados.get("codigo_cliente") or 0)
+        chave_pedido = int(dados.get("chave_pedido") or 0)
+        codigo_empresa = int(dados.get("codigo_empresa") or 1)
+        codigo_usuario = int(dados.get("codigo_usuario") or 1)
+    except (TypeError, ValueError):
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Parâmetros numéricos do pedido inválidos.",
+        }), 400
+
     itens_pedido = dados.get("itens") or []
-    chave_pedido = int(dados.get("chave_pedido") or 0)
     movcfop = "".join(ch for ch in str(dados.get("movcfop") or "5102") if ch.isdigit())[:4] or "5102"
     movdata = _converter_data_iso(dados.get("movdata")) or date.today()
     movdatafechamento = _converter_data_iso(dados.get("movdatafechamento"))
-    codigo_empresa = int(dados.get("codigo_empresa") or 1)
-    codigo_usuario = int(dados.get("codigo_usuario") or 1)
 
     if codigo_cliente <= 0:
         return jsonify({
             "status": "erro",
-            "mensagem": "Informe um código de cliente válido (FORCODIGO).",
+            "mensagem": "Selecione um cliente válido (FORCODIGO).",
         }), 400
 
     if not itens_pedido:
@@ -210,29 +217,62 @@ def salvar_pedido():
             "mensagem": "Adicione pelo menos um item ao pedido antes de gravar.",
         }), 400
 
-    valor_total_pedido = round(
-        sum(float(item["quantidade"]) * float(item["valor_unitario"]) for item in itens_pedido),
-        2,
-    )
+    itens_validados = []
+    for item in itens_pedido:
+        codigo_produto = str(item.get("codigo_produto") or "").strip()[:40]
+        descricao_produto = str(item.get("descricao_produto") or "").strip()[:100]
+        try:
+            quantidade = float(item.get("quantidade"))
+            valor_unitario = float(item.get("valor_unitario"))
+        except (TypeError, ValueError):
+            return jsonify({
+                "status": "erro",
+                "mensagem": f"Quantidade ou valor unitário inválido no item {codigo_produto or 'sem código'}.",
+            }), 400
+
+        if not codigo_produto or quantidade <= 0 or valor_unitario < 0:
+            return jsonify({
+                "status": "erro",
+                "mensagem": "Verifique código, quantidade (> 0) e valor unitário dos itens.",
+            }), 400
+
+        valor_item = round(quantidade * valor_unitario, 2)
+        itens_validados.append({
+            "codigo_produto": codigo_produto,
+            "descricao_produto": descricao_produto,
+            "quantidade": quantidade,
+            "valor_unitario": round(valor_unitario, 4),
+            "valor_item": valor_item,
+        })
+
+    valor_total_pedido = round(sum(i["valor_item"] for i in itens_validados), 2)
 
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
+                cursor.execute(
+                    "SELECT FIRST 1 FORCODIGO FROM CPAFOR WHERE FORCODIGO = ?",
+                    [codigo_cliente],
+                )
+                if not cursor.fetchone():
+                    return jsonify({
+                        "status": "erro",
+                        "mensagem": f"Cliente #{codigo_cliente} não encontrado na base.",
+                    }), 400
+
                 if chave_pedido > 0:
                     cursor.execute(
                         "SELECT FIRST 1 MOVCANCELADA FROM MOVDOC WHERE MOVCHAVE = ?",
                         [chave_pedido],
                     )
                     registro_pedido = cursor.fetchone()
-
                     if not registro_pedido:
                         return jsonify({
                             "status": "nao_encontrado",
                             "mensagem": "Pedido não encontrado na base.",
                         }), 404
 
-                    status_cancelado = (registro_pedido[0] or "").strip().upper()
-                    if status_cancelado == "S":
+                    if (registro_pedido[0] or "").strip().upper() == "S":
                         return jsonify({
                             "status": "bloqueado",
                             "mensagem": "Este pedido está cancelado e não pode ser alterado.",
@@ -294,13 +334,7 @@ def salvar_pedido():
                         ],
                     )
 
-                for sequencia, item in enumerate(itens_pedido, start=1):
-                    codigo_produto = str(item["codigo_produto"]).strip()
-                    descricao_produto = str(item.get("descricao_produto") or "")[:100]
-                    quantidade = float(item["quantidade"])
-                    valor_unitario = float(item["valor_unitario"])
-                    valor_item = round(quantidade * valor_unitario, 2)
-
+                for sequencia, item in enumerate(itens_validados, start=1):
                     cursor.execute(
                         """
                         INSERT INTO MOVITEM (
@@ -310,12 +344,12 @@ def salvar_pedido():
                         """,
                         [
                             chave_pedido,
-                            codigo_produto,
+                            item["codigo_produto"],
                             sequencia,
-                            descricao_produto,
-                            quantidade,
-                            valor_unitario,
-                            valor_item,
+                            item["descricao_produto"],
+                            item["quantidade"],
+                            item["valor_unitario"],
+                            item["valor_item"],
                             codigo_empresa,
                             codigo_usuario,
                         ],

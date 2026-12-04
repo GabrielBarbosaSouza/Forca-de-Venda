@@ -34,8 +34,11 @@ function aoMudarPessoaTipo() {
 }
 
 /* Máscaras numéricas estritas */
+const apenasDigitos = (valor, limite) =>
+  String(valor || '').replace(/\D/g, '').slice(0, limite);
+
 function aplicarMascaraCpfCnpj(input) {
-  const digitos = String(input.value || '').replace(/\D/g, '').slice(0, 14);
+  const digitos = apenasDigitos(input.value, 14);
   if (digitos.length <= 11) {
     input.value = digitos
       .replace(/(\d{3})(\d)/, '$1.$2')
@@ -51,31 +54,35 @@ function aplicarMascaraCpfCnpj(input) {
 }
 
 function aplicarMascaraCEP(input) {
-  const digitos = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+  const digitos = apenasDigitos(input.value, 8);
   input.value = digitos.length > 5
     ? `${digitos.slice(0, 5)}-${digitos.slice(5)}`
     : digitos;
 }
 
 function aplicarMascaraTelefone(input) {
-  const digitos = String(input.value || '').replace(/\D/g, '').slice(0, 10);
+  const digitos = apenasDigitos(input.value, 10);
   if (digitos.length > 6) {
     input.value = `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
   } else if (digitos.length > 2) {
     input.value = `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  } else if (digitos.length > 0) {
+    input.value = `(${digitos}`;
   } else {
-    input.value = digitos;
+    input.value = '';
   }
 }
 
 function aplicarMascaraCelular(input) {
-  const digitos = String(input.value || '').replace(/\D/g, '').slice(0, 11);
+  const digitos = apenasDigitos(input.value, 11);
   if (digitos.length > 7) {
     input.value = `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
   } else if (digitos.length > 2) {
     input.value = `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  } else if (digitos.length > 0) {
+    input.value = `(${digitos}`;
   } else {
-    input.value = digitos;
+    input.value = '';
   }
 }
 
@@ -258,20 +265,20 @@ async function salvarCadastro(event) {
   const semEmail = document.getElementById('chkNaoPossuiEmail').checked;
   const payload = {
     forcodigo: Number(document.getElementById('forcodigo').value || 0),
-    forcnpj: document.getElementById('forcnpj').value.replace(/\D/g, '').slice(0, 14),
+    forcnpj: apenasDigitos(document.getElementById('forcnpj').value, 14),
+    fordddfone: apenasDigitos(document.getElementById('fordddfone').value, 2),
+    forfone: apenasDigitos(document.getElementById('forfone').value, 10),
+    forcelular: apenasDigitos(document.getElementById('forcelular').value, 11),
+    forcep: apenasDigitos(document.getElementById('forcep').value, 8),
+    forcodmunicipio: apenasDigitos(document.getElementById('forcodmunicipio').value, 7),
     forestado: document.getElementById('forestado').value.trim().toUpperCase(),
     fornome: document.getElementById('fornome').value.trim(),
     forfantasia: document.getElementById('forfantasia').value.trim(),
     forfisjuridica: document.getElementById('forfisjuridica').value,
     forcontribuinteicms: document.getElementById('forcontribuinteicms').value,
     fortip: document.getElementById('fortip').value,
-    fordddfone: document.getElementById('fordddfone').value.replace(/\D/g, '').slice(0, 2),
-    forfone: document.getElementById('forfone').value.replace(/\D/g, '').slice(0, 10),
-    forcelular: document.getElementById('forcelular').value.replace(/\D/g, '').slice(0, 11),
     forcontato: document.getElementById('forcontato').value.trim(),
     foremail: semEmail ? 'np' : document.getElementById('foremail').value.trim(),
-    forcep: document.getElementById('forcep').value.replace(/\D/g, '').slice(0, 8),
-    forcodmunicipio: document.getElementById('forcodmunicipio').value.replace(/\D/g, '').slice(0, 7),
     foriestadual: document.getElementById('foriestadual').value.trim(),
     forendereco: document.getElementById('forendereco').value.trim(),
     fornumerocasa: document.getElementById('fornumerocasa').value.trim(),
