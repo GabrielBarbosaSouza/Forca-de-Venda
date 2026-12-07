@@ -1,45 +1,87 @@
 import os
+from pathlib import Path
 import firebird.driver as fb
 from firebird.driver import driver_config
 from dotenv import load_dotenv
 
-load_dotenv()
+RAIZ_PROJETO = Path(__file__).resolve().parent
 
 
-def _exigir_variavel(nome):
-    valor = os.getenv(nome)
-    if not valor:
-        raise RuntimeError(f"Variável de ambiente obrigatória não configurada no .env: {nome}")
-    return valor
+def _carregar_env_ativo():
+    env_atual = Path(os.getcwd()) / ".env"
+    env_raiz = RAIZ_PROJETO / ".env"
+    if env_atual.exists():
+        load_dotenv(dotenv_path=env_atual, override=False)
+    elif env_raiz.exists():
+        load_dotenv(dotenv_path=env_raiz, override=False)
+    else:
+        load_dotenv(override=False)
 
 
-caminho_biblioteca_cliente = os.getenv(
-    "FB_CLIENT_LIBRARY", r"C:\Firebird3\x64\fbclient.dll"
-)
-driver_config.fb_client_library.set_value(caminho_biblioteca_cliente)
+_carregar_env_ativo()
 
-configuracao_banco = {
-    "servidor": _exigir_variavel("FB_SERVIDOR"),
-    "porta": int(os.getenv("FB_PORTA", 3052)),
-    "caminho_banco": _exigir_variavel("FB_CAMINHO_BANCO"),
-    "usuario": _exigir_variavel("FB_USUARIO"),
-    "senha": _exigir_variavel("FB_SENHA"),
-    "codificacao": os.getenv("FB_CODIFICACAO", "WIN1252"),
-}
+
+def _exigir_variavel(nome, *alternativas):
+    for chave in (nome, *alternativas):
+        valor = os.getenv(chave)
+        if valor and str(valor).strip():
+            return str(valor).strip()
+    nomes_tentados = ", ".join((nome, *alternativas))
+    raise RuntimeError(
+        f"Variável de ambiente obrigatória não configurada no .env: {nomes_tentados}"
+    )
+
+
+def obter_configuracao_banco():
+    """Lê e retorna a configuração atual do banco Firebird a partir do ambiente."""
+    _carregar_env_ativo()
+
+    caminho_biblioteca_cliente = (
+        os.getenv("FB_CLIENT_LIBRARY") or r"C:\Firebird3\x64\fbclient.dll"
+    ).strip()
+    if caminho_biblioteca_cliente:
+        driver_config.fb_client_library.set_value(caminho_biblioteca_cliente)
+
+    servidor = _exigir_variavel("FB_SERVIDOR", "FB_HOST")
+    caminho_banco = _exigir_variavel("FB_CAMINHO_BANCO", "CAMINHO_BANCO_FIREBIRD")
+    usuario = _exigir_variavel("FB_USUARIO")
+    senha = _exigir_variavel("FB_SENHA")
+
+    porta_bruta = (os.getenv("FB_PORTA") or "3052").strip()
+    try:
+        porta = int(porta_bruta)
+    except ValueError as exc:
+        raise RuntimeError(f"Valor inválido para FB_PORTA: {porta_bruta}") from exc
+
+    codificacao = (
+        os.getenv("FB_CODIFICACAO")
+        or os.getenv("FB_CHARSET")
+        or "WIN1252"
+    ).strip()
+
+    return {
+        "servidor": servidor,
+        "porta": porta,
+        "caminho_banco": caminho_banco,
+        "usuario": usuario,
+        "senha": senha,
+        "codificacao": codificacao,
+    }
+
+
+# Mantém compatibilidade com importações existentes (ex: app.py)
+configuracao_banco = obter_configuracao_banco()
 
 
 def obter_conexao():
     """Abre e retorna uma conexão ativa com o banco Firebird no servidor."""
-    endereco_banco = (
-        f"{configuracao_banco['servidor']}/"
-        f"{configuracao_banco['porta']}:"
-        f"{configuracao_banco['caminho_banco']}"
-    )
+    cfg = obter_configuracao_banco()
+    endereco_banco = f"{cfg['servidor']}/{cfg['porta']}:{cfg['caminho_banco']}"
     return fb.connect(
         endereco_banco,
-        user=configuracao_banco["usuario"],
-        password=configuracao_banco["senha"],
-        charset=configuracao_banco["codificacao"],
+        user=cfg["usuario"],
+        password=cfg["senha"],
+        charset=cfg["codificacao"],
     )
 
 
