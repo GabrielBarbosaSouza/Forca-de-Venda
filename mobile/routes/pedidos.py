@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, request, jsonify
 from database import obter_conexao, converter_linhas_em_dicionarios
+from .auth import login_obrigatorio
 
 pedidos_bp = Blueprint("pedidos", __name__)
 
@@ -16,6 +17,7 @@ def _converter_data_iso(valor):
 
 
 @pedidos_bp.route("/api/grupos", methods=["GET"])
+@login_obrigatorio
 def listar_grupos():
     try:
         with obter_conexao() as conexao:
@@ -38,6 +40,7 @@ def listar_grupos():
 
 
 @pedidos_bp.route("/api/usuarios", methods=["GET"])
+@login_obrigatorio
 def listar_usuarios():
     try:
         with obter_conexao() as conexao:
@@ -55,9 +58,10 @@ def listar_usuarios():
                 return jsonify({"status": "sucesso", "usuarios": usuarios})
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
-    
-    
+
+
 @pedidos_bp.route("/api/produtos", methods=["GET"])
+@login_obrigatorio
 def listar_produtos():
     termo_busca = (request.args.get("busca") or "").strip().upper()
     grupo_filtro = (request.args.get("grupo") or "").strip()
@@ -111,6 +115,7 @@ def listar_produtos():
 
 
 @pedidos_bp.route("/api/pedidos", methods=["GET"])
+@login_obrigatorio
 def listar_pedidos():
     try:
         with obter_conexao() as conexao:
@@ -134,6 +139,7 @@ def listar_pedidos():
 
 
 @pedidos_bp.route("/api/pedidos/<int:chave_pedido>", methods=["GET"])
+@login_obrigatorio
 def obter_pedido(chave_pedido):
     try:
         with obter_conexao() as conexao:
@@ -186,6 +192,7 @@ def obter_pedido(chave_pedido):
 
 
 @pedidos_bp.route("/api/pedidos", methods=["POST"])
+@login_obrigatorio
 def salvar_pedido():
     dados = request.get_json(force=True) or {}
 
@@ -368,6 +375,7 @@ def salvar_pedido():
 
 
 @pedidos_bp.route("/api/pedidos/<int:chave_pedido>/cancelar", methods=["POST"])
+@login_obrigatorio
 def cancelar_pedido(chave_pedido):
     try:
         with obter_conexao() as conexao:
@@ -393,6 +401,7 @@ def cancelar_pedido(chave_pedido):
 
 
 @pedidos_bp.route("/api/pedidos/<int:chave_pedido>", methods=["DELETE"])
+@login_obrigatorio
 def excluir_pedido(chave_pedido):
     try:
         with obter_conexao() as conexao:

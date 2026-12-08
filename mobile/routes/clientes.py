@@ -2,6 +2,7 @@ import traceback
 from datetime import date
 from flask import Blueprint, request, jsonify
 from database import obter_conexao, converter_linhas_em_dicionarios
+from .auth import login_obrigatorio
 
 clientes_bp = Blueprint("clientes", __name__)
 
@@ -29,6 +30,7 @@ def _inteiro_ou_nulo(valor):
 
 
 @clientes_bp.route("/api/clientes", methods=["GET"])
+@login_obrigatorio
 def listar_clientes():
     busca = (request.args.get("busca") or "").strip().upper()
     try:
@@ -85,6 +87,7 @@ def listar_clientes():
 
 
 @clientes_bp.route("/api/clientes/<int:codigo>", methods=["GET"])
+@login_obrigatorio
 def obter_cliente(codigo):
     try:
         with obter_conexao() as conexao:
@@ -116,6 +119,7 @@ def obter_cliente(codigo):
 
 
 @clientes_bp.route("/api/clientes", methods=["POST"])
+@login_obrigatorio
 def salvar_cliente():
     dados = request.get_json(force=True) or {}
 
@@ -272,6 +276,7 @@ def salvar_cliente():
 
 
 @clientes_bp.route("/api/clientes/<int:codigo>", methods=["DELETE"])
+@login_obrigatorio
 def excluir_cliente(codigo):
     try:
         with obter_conexao() as conexao:

@@ -106,10 +106,26 @@
       </div>
     </div>
 
-    <div class="p-3.5 bg-amplaDarker text-[11px] text-slate-300 border-t border-white/10">
-      <div class="flex items-center justify-between gap-2">
-        <span class="truncate">Base: <strong class="text-white">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
-        <span class="text-emerald-400 font-semibold shrink-0">● Online</span>
+    <div class="bg-amplaDarker border-t border-white/10">
+      {% if session.get('usuario_nome') %}
+      <div class="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 text-[11px] text-slate-300">
+        <span class="truncate">Usuário: <strong class="text-white">{{ session.get('usuario_nome') }}</strong></span>
+      </div>
+      {% endif %}
+      <div class="px-3.5 pb-3 pt-1">
+        <a href="{{ url_for('auth.logout') }}"
+          class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-red-500/20 hover:text-red-200 text-slate-200 text-xs font-bold transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+          </svg>
+          <span>Sair</span>
+        </a>
+      </div>
+      <div class="px-3.5 py-2.5 bg-black/25 text-[11px] text-slate-300 border-t border-white/5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate">Base: <strong class="text-white">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
+          <span class="text-emerald-400 font-semibold shrink-0">● Online</span>
+        </div>
       </div>
     </div>
   </aside>

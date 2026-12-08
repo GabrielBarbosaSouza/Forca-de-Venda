@@ -36,6 +36,7 @@ __pycache__/
 venv/
 env/
 .flask_session/
+.login_bloqueios.json
 
 # Banco Firebird / dados locais
 *.fdb

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar — Força de Vendas</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/logo.ico') }}" />
+  <style>
+    :root {
+      --laranja: #FF6A00;
+      --laranja-escuro: #E05A00;
+      --grafite: #444444;
+      --texto: #222222;
+      --muted: #666666;
+      --borda: #DDDDDD;
+      --fundo: #F4F5F7;
+      --card: #FFFFFF;
+      --erro-bg: #FFF1F0;
+      --erro-borda: #FFA39E;
+      --erro-texto: #CF1322;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--fundo);
+      color: var(--texto);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-top: 4px solid var(--laranja);
+      border-radius: 10px;
+      padding: 28px 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .login-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+      gap: 8px;
+    }
+
+    .login-header img {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .login-header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--grafite);
+    }
+
+    .login-header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .alerta-erro {
+      background: var(--erro-bg);
+      border: 1px solid var(--erro-borda);
+      color: var(--erro-texto);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      margin-bottom: 16px;
+      line-height: 1.35;
+    }
+
+    .campo {
+      margin-bottom: 14px;
+    }
+
+    .campo label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--grafite);
+      margin-bottom: 6px;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      border: 1px solid var(--borda);
+      border-radius: 6px;
+      color: var(--texto);
+      background: #FAFAFA;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .campo input:focus {
+      outline: none;
+      border-color: var(--laranja);
+      background: #FFFFFF;
+    }
+
+    .btn-entrar {
+      width: 100%;
+      padding: 11px 14px;
+      margin-top: 6px;
+      border: none;
+      border-radius: 6px;
+      background-color: var(--laranja);
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-entrar:hover {
+      background-color: var(--laranja-escuro);
+    }
+
+    .login-footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <div class="login-header">
+      <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Logo Ampla" />
+      <h1>Força de Vendas</h1>
+      <p>Acesse com seu usuário e senha</p>
+    </div>
+
+    {% if erro %}
+      <div class="alerta-erro" role="alert">{{ erro }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" autocomplete="off">
+      <div class="campo">
+        <label for="usuario">Usuário</label>
+        <input
+          id="usuario"
+          name="usuario"
+          type="text"
+          value="{{ usuario or '' }}"
+          placeholder="Digite seu usuário"
+          required
+          autofocus
+        />
+      </div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input
+          id="senha"
+          name="senha"
+          type="password"
+          placeholder="Digite sua senha"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn-entrar">Entrar</button>
+    </form>
+
+    <div class="login-footer">
+      {{ nome_base_fdb }} &bull; {{ versao_firebird }}
+    </div>
+  </main>
+</body>
+</html>
