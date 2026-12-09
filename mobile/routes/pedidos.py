@@ -16,6 +16,43 @@ def _converter_data_iso(valor):
         return None
 
 
+def _numero_ou_zero(valor):
+    if valor is None or valor == "":
+        return 0.0
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    texto = str(valor).strip().replace(",", ".")
+    try:
+        return float(texto)
+    except ValueError:
+        return 0.0
+
+
+@pedidos_bp.route("/api/cfops", methods=["GET"])
+@login_obrigatorio
+def listar_cfops():
+    try:
+        with obter_conexao() as conexao:
+            with conexao.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT
+                        CFOPSEQUENCIAL,
+                        TRIM(CAST(CFOPCODIGO AS VARCHAR(20))) AS CFOPCODIGO,
+                        TRIM(COALESCE(CFOPDESCRICAO, '')) AS CFOPDESCRICAO,
+                        COALESCE(CFOPESTOQUE, 'N') AS CFOPESTOQUE
+                    FROM CFOP
+                    WHERE COALESCE(CFOP_SITUACAO, 'A') = 'A'
+                      AND CFOPCODIGO IS NOT NULL
+                    ORDER BY CFOPCODIGO, CFOPDESCRICAO
+                    """
+                )
+                cfops = converter_linhas_em_dicionarios(cursor)
+                return jsonify({"status": "sucesso", "cfops": cfops})
+    except Exception as erro:
+        return jsonify({"status": "erro", "mensagem": str(erro)}), 500
+
+
 @pedidos_bp.route("/api/grupos", methods=["GET"])
 @login_obrigatorio
 def listar_grupos():
@@ -150,6 +187,8 @@ def obter_pedido(chave_pedido):
                         M.MOVCHAVE, M.MOVDOCUMENTO, M.MOVCLIFOR,
                         F.FORNOME, F.FORCNPJ, F.FORCIDADE, F.FORESTADO,
                         M.MOVDATA, M.MOVDATAFECHAMENTO, M.MOVCFOP,
+                        M.MOVVALOR, M.MOVDESCONTO, M.MOVPCDESCONTO,
+                        M.MOVACRESCIMO, M.MOV_PC_ACRESCIMO,
                         M.MOVTOTAL, M.MOVEMPRESA, M.MOVUSUARIO,
                         COALESCE(M.MOVCANCELADA, 'N') AS MOVCANCELADA
                     FROM MOVDOC M
@@ -208,9 +247,15 @@ def salvar_pedido():
         }), 400
 
     itens_pedido = dados.get("itens") or []
-    movcfop = "".join(ch for ch in str(dados.get("movcfop") or "5102") if ch.isdigit())[:4] or "5102"
+    movcfop = "".join(ch for ch in str(dados.get("movcfop") or "") if ch.isdigit())
     movdata = _converter_data_iso(dados.get("movdata")) or date.today()
     movdatafechamento = _converter_data_iso(dados.get("movdatafechamento"))
+
+    if not movcfop:
+        return jsonify({
+            "status": "erro",
+            "mensagem": "Selecione um CFOP válido.",
+        }), 400
 
     if codigo_cliente <= 0:
         return jsonify({
@@ -228,19 +273,13 @@ def salvar_pedido():
     for item in itens_pedido:
         codigo_produto = str(item.get("codigo_produto") or "").strip()[:40]
         descricao_produto = str(item.get("descricao_produto") or "").strip()[:100]
-        try:
-            quantidade = float(item.get("quantidade"))
-            valor_unitario = float(item.get("valor_unitario"))
-        except (TypeError, ValueError):
-            return jsonify({
-                "status": "erro",
-                "mensagem": f"Quantidade ou valor unitário inválido no item {codigo_produto or 'sem código'}.",
-            }), 400
+        quantidade = round(_numero_ou_zero(item.get("quantidade")), 2)
+        valor_unitario = round(_numero_ou_zero(item.get("valor_unitario")), 4)
 
         if not codigo_produto or quantidade <= 0 or valor_unitario < 0:
             return jsonify({
                 "status": "erro",
-                "mensagem": "Verifique código, quantidade (> 0) e valor unitário dos itens.",
+                "mensagem": "Verifique código, quantidade (> 0, até 2 casas decimais) e valor unitário dos itens.",
             }), 400
 
         valor_item = round(quantidade * valor_unitario, 2)
@@ -248,15 +287,54 @@ def salvar_pedido():
             "codigo_produto": codigo_produto,
             "descricao_produto": descricao_produto,
             "quantidade": quantidade,
-            "valor_unitario": round(valor_unitario, 4),
+            "valor_unitario": valor_unitario,
             "valor_item": valor_item,
         })
 
-    valor_total_pedido = round(sum(i["valor_item"] for i in itens_validados), 2)
+    valor_bruto_pedido = round(sum(i["valor_item"] for i in itens_validados), 2)
+
+    desconto_valor = round(max(0.0, _numero_ou_zero(dados.get("movdesconto"))), 2)
+    desconto_pc = round(max(0.0, _numero_ou_zero(dados.get("movpcdesconto"))), 2)
+    acrescimo_valor = round(max(0.0, _numero_ou_zero(dados.get("movacrescimo"))), 2)
+    acrescimo_pc = round(max(0.0, _numero_ou_zero(dados.get("mov_pc_acrescimo"))), 2)
+
+    # Cálculo vice-versa quando um lado vier zerado e o outro informado
+    if desconto_valor == 0 and desconto_pc > 0 and valor_bruto_pedido > 0:
+        desconto_valor = round(valor_bruto_pedido * (desconto_pc / 100.0), 2)
+    elif desconto_pc == 0 and desconto_valor > 0 and valor_bruto_pedido > 0:
+        desconto_pc = round((desconto_valor / valor_bruto_pedido) * 100.0, 2)
+
+    if acrescimo_valor == 0 and acrescimo_pc > 0 and valor_bruto_pedido > 0:
+        acrescimo_valor = round(valor_bruto_pedido * (acrescimo_pc / 100.0), 2)
+    elif acrescimo_pc == 0 and acrescimo_valor > 0 and valor_bruto_pedido > 0:
+        acrescimo_pc = round((acrescimo_valor / valor_bruto_pedido) * 100.0, 2)
+
+    if desconto_valor > valor_bruto_pedido:
+        return jsonify({
+            "status": "erro",
+            "mensagem": "O desconto não pode ser maior que o valor bruto do pedido.",
+        }), 400
+
+    valor_total_pedido = round(max(0.0, valor_bruto_pedido - desconto_valor + acrescimo_valor), 2)
 
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT FIRST 1 CFOPCODIGO
+                    FROM CFOP
+                    WHERE COALESCE(CFOP_SITUACAO, 'A') = 'A'
+                      AND TRIM(CAST(CFOPCODIGO AS VARCHAR(20))) = ?
+                    """,
+                    [movcfop],
+                )
+                if not cursor.fetchone():
+                    return jsonify({
+                        "status": "erro",
+                        "mensagem": f"CFOP {movcfop} não encontrado ou inativo.",
+                    }), 400
+
                 cursor.execute(
                     "SELECT FIRST 1 FORCODIGO FROM CPAFOR WHERE FORCODIGO = ?",
                     [codigo_cliente],
@@ -293,6 +371,10 @@ def salvar_pedido():
                             MOVDATA = ?,
                             MOVDATAFECHAMENTO = ?,
                             MOVVALOR = ?,
+                            MOVDESCONTO = ?,
+                            MOVPCDESCONTO = ?,
+                            MOVACRESCIMO = ?,
+                            MOV_PC_ACRESCIMO = ?,
                             MOVTOTAL = ?,
                             MOVEMPRESA = ?,
                             MOVUSUARIO = ?
@@ -303,7 +385,11 @@ def salvar_pedido():
                             movcfop,
                             movdata,
                             movdatafechamento,
-                            valor_total_pedido,
+                            valor_bruto_pedido,
+                            desconto_valor,
+                            desconto_pc,
+                            acrescimo_valor,
+                            acrescimo_pc,
                             valor_total_pedido,
                             codigo_empresa,
                             codigo_usuario,
@@ -324,8 +410,10 @@ def salvar_pedido():
                         INSERT INTO MOVDOC (
                             MOVCHAVE, MOVDOCUMENTO, MOVCLIFOR, MOVDATA,
                             MOVDATAFECHAMENTO, MOVCFOP,
-                            MOVVALOR, MOVTOTAL, MOVEMPRESA, MOVUSUARIO
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            MOVVALOR, MOVDESCONTO, MOVPCDESCONTO,
+                            MOVACRESCIMO, MOV_PC_ACRESCIMO,
+                            MOVTOTAL, MOVEMPRESA, MOVUSUARIO
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         [
                             chave_pedido,
@@ -334,7 +422,11 @@ def salvar_pedido():
                             movdata,
                             movdatafechamento,
                             movcfop,
-                            valor_total_pedido,
+                            valor_bruto_pedido,
+                            desconto_valor,
+                            desconto_pc,
+                            acrescimo_valor,
+                            acrescimo_pc,
                             valor_total_pedido,
                             codigo_empresa,
                             codigo_usuario,
@@ -368,6 +460,7 @@ def salvar_pedido():
             "status": "sucesso",
             "mensagem": f"Pedido #{chave_pedido} gravado com sucesso.",
             "chave_pedido": chave_pedido,
+            "valor_bruto": valor_bruto_pedido,
             "valor_total": valor_total_pedido,
         }), 201
     except Exception as erro:
