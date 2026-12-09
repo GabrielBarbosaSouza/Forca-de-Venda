@@ -467,8 +467,8 @@
   </div>
 
   <!-- MODAL CLIENTES -->
-  <div id="modalClientes" class="hidden fixed inset-0 bg-black/60 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[85%] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+  <div id="modalClientes" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg h-[75vh] max-h-[85vh] min-h-[320px] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
       <div class="bg-amplaDark text-white px-4 py-3.5 flex items-center justify-between shrink-0">
         <div>
           <h3 class="font-display text-xs font-bold uppercase tracking-wider">Selecionar Cliente (CPAFOR)</h3>
@@ -483,13 +483,13 @@
           class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
       </div>
 
-      <div id="listaClientesModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+      <div id="listaClientesModal" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2"></div>
     </div>
   </div>
 
   <!-- MODAL PEDIDOS SALVOS -->
-  <div id="modalPedidos" class="hidden fixed inset-0 bg-black/60 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg max-h-[85%] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+  <div id="modalPedidos" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-lg h-[75vh] max-h-[85vh] min-h-[320px] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
       <div class="bg-amplaDark text-white px-4 py-3.5 flex items-center justify-between shrink-0">
         <div>
           <h3 class="font-display text-xs font-bold uppercase tracking-wider">Pedidos Salvos</h3>
@@ -498,7 +498,7 @@
         <button type="button" onclick="fecharModalPedidos()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white font-bold">✕</button>
       </div>
 
-      <div id="listaPedidosModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+      <div id="listaPedidosModal" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2"></div>
     </div>
   </div>
 
