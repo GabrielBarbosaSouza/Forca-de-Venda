@@ -20,6 +20,24 @@ let estadoPedido = {
 let proximoIdPagamento = 2;
 let callbackConfirmacao = null;
 
+function pegarCampo(obj, chaves, padrao = "") {
+  if (!obj || typeof obj !== "object") return padrao;
+  const mapaLower = {};
+  for (const [k, v] of Object.entries(obj)) {
+    mapaLower[String(k).toLowerCase().trim()] = v;
+  }
+  for (const chave of chaves) {
+    if (obj[chave] !== undefined && obj[chave] !== null && String(obj[chave]).trim() !== "") {
+      return obj[chave];
+    }
+    const lower = String(chave).toLowerCase().trim();
+    if (mapaLower[lower] !== undefined && mapaLower[lower] !== null && String(mapaLower[lower]).trim() !== "") {
+      return mapaLower[lower];
+    }
+  }
+  return padrao;
+}
+
 function toggleDrawer(abrir) {
   const backdrop = document.getElementById("drawerBackdrop");
   const drawer = document.getElementById("drawerMenu");
@@ -57,7 +75,6 @@ function formatarQtd(qtd) {
 
 function sanitizarEntradaDecimal2Casas(raw) {
   let texto = String(raw || "").replace(/[^0-9.,]/g, "");
-  // Normaliza separador decimal para vírgula ou ponto mantendo apenas um separador
   const primeiroSep = texto.search(/[.,]/);
   if (primeiroSep !== -1) {
     const parteInteira = texto.slice(0, primeiroSep).replace(/[.,]/g, "");
@@ -72,7 +89,6 @@ function parseDecimal(raw) {
   if (raw === null || raw === undefined) return 0;
   let texto = String(raw).trim();
   if (!texto) return 0;
-  // Se tiver vírgula e ponto, assume ponto como milhar e vírgula como decimal
   if (texto.includes(",") && texto.includes(".")) {
     texto = texto.replace(/\./g, "").replace(",", ".");
   } else if (texto.includes(",")) {
@@ -312,7 +328,6 @@ function recalcularTotaisUI() {
   if (totRevisao) totRevisao.textContent = formatarMoeda(totalLiquido);
   if (qtdRevisao) qtdRevisao.textContent = `${formatarQtd(qtdTotal)} itens`;
 
-  // Se houver apenas 1 forma de pagamento e o usuário ainda não dividiu manualmente, acompanha o total líquido
   if (estadoPedido.pagamentos.length === 1 && !estadoPedido.cancelado) {
     estadoPedido.pagamentos[0].valor = totalLiquido;
     const inpPagto = document.getElementById(`pagtoValor_${estadoPedido.pagamentos[0].id}`);
@@ -432,7 +447,8 @@ function renderizarGrupos() {
   `;
   const itensHtml = estadoPedido.grupos
     .map((g) => {
-      const chave = String(g.GRUPOCHAVE);
+      const chave = String(pegarCampo(g, ["GRUPOCHAVE", "codigo", "id"], "")).trim();
+      const desc = String(pegarCampo(g, ["GRUPODESCRICAO", "descricao", "nome"], chave)).trim();
       const ativo = String(estadoPedido.grupoAtivo) === chave;
       return `
         <button type="button" onclick="selecionarGrupo('${chave}')"
@@ -441,7 +457,7 @@ function renderizarGrupos() {
               ? "bg-amplaOrange text-white shadow-sm"
               : "bg-white text-slate-700 hover:bg-orange-50 border border-slate-200"
           }">
-          ${g.GRUPODESCRICAO || chave}
+          ${desc || "Grupo"}
         </button>
       `;
     })
@@ -471,10 +487,10 @@ function renderizarProdutos() {
   if (btnLimpar) btnLimpar.classList.toggle("hidden", !termo);
 
   const filtrados = estadoPedido.produtos.filter((p) => {
+    const cod = String(pegarCampo(p, ["PRDCODIGO", "PROCOD", "codigo"], "")).toUpperCase();
+    const desc = String(pegarCampo(p, ["PRDDESCRICAO", "PRODES", "descricao"], "")).toUpperCase();
+    const grp = String(pegarCampo(p, ["GRPDESCRICAO", "GRUPODESCRICAO", "grupo"], "")).toUpperCase();
     if (!termo) return true;
-    const cod = String(p.PRDCODIGO || "").toUpperCase();
-    const desc = String(p.PRDDESCRICAO || "").toUpperCase();
-    const grp = String(p.GRPDESCRICAO || "").toUpperCase();
     return cod.includes(termo) || desc.includes(termo) || grp.includes(termo);
   });
 
@@ -485,28 +501,29 @@ function renderizarProdutos() {
 
   el.innerHTML = filtrados
     .map((p) => {
-      const cod = String(p.PRDCODIGO || "");
-      const desc = String(p.PRDDESCRICAO || "");
-      const preco = Number(p.PRDPRECOVENDA || 0);
-      const un = String(p.PRDUNIDADE || "");
+      const cod = String(pegarCampo(p, ["PRDCODIGO", "PROCOD", "codigo"], "")).trim();
+      const desc = String(pegarCampo(p, ["PRDDESCRICAO", "PRODES", "descricao"], "")).trim();
+      const preco = Number(parseDecimal(pegarCampo(p, ["PRDPRECOVENDA", "PROVAL", "preco"], 0)));
+      const un = String(pegarCampo(p, ["PRDUNIDADE", "PROUNI", "unidade"], "")).trim();
       const noPedido = estadoPedido.itens.find((i) => String(i.codigo_produto) === cod);
+      const payloadProd = JSON.stringify({
+        PRDCODIGO: cod,
+        PRDDESCRICAO: desc,
+        PRDUNIDADE: un,
+        PRDPRECOVENDA: preco
+      });
       return `
         <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-col justify-between gap-2">
           <div>
             <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-400">
-              <span>CÓD. ${cod}</span>
+              <span>CÓD. ${cod || "-"}</span>
               ${un ? `<span>${un}</span>` : ""}
             </div>
-            <p class="text-xs font-bold text-slate-800 mt-0.5 line-clamp-2">${desc}</p>
+            <p class="text-xs font-bold text-slate-800 mt-0.5 line-clamp-2">${desc || "Sem descrição"}</p>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <span class="text-sm font-bold text-amplaDark">${formatarMoeda(preco)}</span>
-            <button type="button" onclick='adicionarProdutoAoPedido(${JSON.stringify({
-              PRDCODIGO: cod,
-              PRDDESCRICAO: desc,
-              PRDUNIDADE: un,
-              PRDPRECOVENDA: preco
-            })})'
+            <button type="button" onclick='adicionarProdutoAoPedido(${payloadProd})'
               class="px-3 py-1.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white text-xs font-bold transition">
               ${noPedido ? `+1 (${formatarQtd(noPedido.quantidade)})` : "+ Adicionar"}
             </button>
@@ -523,18 +540,19 @@ async function carregarCfops() {
   try {
     const resp = await fetch("/api/cfops");
     const data = await resp.json();
-    if (data.status === "sucesso" && Array.isArray(data.cfops)) {
-      estadoPedido.cfops = data.cfops;
-      sel.innerHTML = data.cfops
+    const lista = data.cfops || data.dados || [];
+    if (data.status === "sucesso" && Array.isArray(lista) && lista.length) {
+      estadoPedido.cfops = lista;
+      sel.innerHTML = lista
         .map((c) => {
-          const cod = String(c.CFOPCODIGO || "").trim();
-          const desc = String(c.CFOPDESCRICAO || "").trim();
+          const cod = String(pegarCampo(c, ["CFOPCODIGO", "codigo"], "")).trim();
+          const desc = String(pegarCampo(c, ["CFOPDESCRICAO", "descricao"], "")).trim();
           const selected = cod === "5102" ? "selected" : "";
           return `<option value="${cod}" ${selected}>${cod}${desc ? ` - ${desc}` : ""}</option>`;
         })
         .join("");
-      if (!sel.value && data.cfops.length) {
-        sel.value = String(data.cfops[0].CFOPCODIGO || "");
+      if (!sel.value && lista.length) {
+        sel.value = String(pegarCampo(lista[0], ["CFOPCODIGO", "codigo"], "")).trim();
       }
     } else {
       sel.innerHTML = `<option value="5102">5102 - VENDA</option>`;
@@ -549,7 +567,7 @@ async function carregarGrupos() {
     const resp = await fetch("/api/grupos");
     const data = await resp.json();
     if (data.status === "sucesso") {
-      estadoPedido.grupos = data.grupos || [];
+      estadoPedido.grupos = data.grupos || data.dados || [];
       renderizarGrupos();
     }
   } catch (e) {
@@ -563,9 +581,14 @@ async function carregarUsuarios() {
   try {
     const resp = await fetch("/api/usuarios");
     const data = await resp.json();
-    if (data.status === "sucesso" && Array.isArray(data.usuarios) && data.usuarios.length) {
-      sel.innerHTML = data.usuarios
-        .map((u) => `<option value="${u.USUCODIGO}">${u.USUCODIGO} - ${u.USUNOME}</option>`)
+    const lista = data.usuarios || data.dados || [];
+    if (data.status === "sucesso" && Array.isArray(lista) && lista.length) {
+      sel.innerHTML = lista
+        .map((u) => {
+          const cod = pegarCampo(u, ["USUCODIGO", "codigo", "id"], "1");
+          const nome = pegarCampo(u, ["USUNOME", "nome"], "USUÁRIO");
+          return `<option value="${cod}">${cod} - ${nome}</option>`;
+        })
         .join("");
     } else {
       sel.innerHTML = `<option value="1">1 - PADRÃO</option>`;
@@ -586,7 +609,7 @@ async function buscarProdutosApi() {
     const resp = await fetch(`/api/produtos?${params.toString()}`);
     const data = await resp.json();
     if (data.status === "sucesso") {
-      estadoPedido.produtos = data.produtos || [];
+      estadoPedido.produtos = data.produtos || data.dados || [];
       renderizarProdutos();
     }
   } catch (e) {
@@ -603,12 +626,24 @@ async function buscarClientePorCodigo() {
   try {
     const resp = await fetch(`/api/clientes/${encodeURIComponent(cod)}`);
     const data = await resp.json();
-    if (data.status === "sucesso" && data.cliente) {
-      estadoPedido.cliente = data.cliente;
-      document.getElementById("edtCnpjCliente").value = data.cliente.FORCNPJ || "";
-      document.getElementById("lblNomeCliente").textContent = `${data.cliente.FORCODIGO} - ${data.cliente.FORNOME || ""}`;
+    const cli = data.cliente || data.dados;
+    if (data.status === "sucesso" && cli) {
+      const forcod = pegarCampo(cli, ["FORCODIGO", "codigo"], cod);
+      const fornome = pegarCampo(cli, ["FORNOME", "nome"], "");
+      const forcnpj = pegarCampo(cli, ["FORCNPJ", "cnpj"], "");
+      const forcidade = pegarCampo(cli, ["FORCIDADE", "cidade"], "");
+      const forestado = pegarCampo(cli, ["FORESTADO", "estado", "uf"], "");
+      estadoPedido.cliente = {
+        FORCODIGO: forcod,
+        FORNOME: fornome,
+        FORCNPJ: forcnpj,
+        FORCIDADE: forcidade,
+        FORESTADO: forestado
+      };
+      document.getElementById("edtCnpjCliente").value = forcnpj;
+      document.getElementById("lblNomeCliente").textContent = `${forcod} - ${fornome}`;
       document.getElementById("lblSubCliente").textContent =
-        `${data.cliente.FORCIDADE || ""}${data.cliente.FORESTADO ? ` / ${data.cliente.FORESTADO}` : ""}`;
+        `${forcidade}${forestado ? ` / ${forestado}` : ""}`;
     } else {
       estadoPedido.cliente = null;
       document.getElementById("edtCnpjCliente").value = "";
@@ -636,23 +671,29 @@ async function buscarClientesModalApi() {
   try {
     const resp = await fetch(`/api/clientes?busca=${encodeURIComponent(busca)}`);
     const data = await resp.json();
-    const lista = data.clientes || [];
+    const lista = data.clientes || data.dados || [];
     el.innerHTML = lista.length
       ? lista
-          .map(
-            (c) => `
-          <button type="button" onclick='selecionarClienteModal(${JSON.stringify({
-            FORCODIGO: c.FORCODIGO,
-            FORNOME: c.FORNOME,
-            FORCNPJ: c.FORCNPJ,
-            FORCIDADE: c.FORCIDADE,
-            FORESTADO: c.FORESTADO
-          })})'
-            class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amplaOrange hover:bg-orange-50/40 transition">
-            <p class="text-xs font-bold text-slate-800">${c.FORCODIGO} - ${c.FORNOME || ""}</p>
-            <p class="text-[11px] text-slate-500">${c.FORCNPJ || ""} ${c.FORCIDADE ? `• ${c.FORCIDADE}/${c.FORESTADO || ""}` : ""}</p>
-          </button>`
-          )
+          .map((c) => {
+            const forcod = String(pegarCampo(c, ["FORCODIGO", "codigo"], "")).trim();
+            const fornome = String(pegarCampo(c, ["FORNOME", "nome"], "")).trim();
+            const forcnpj = String(pegarCampo(c, ["FORCNPJ", "cnpj"], "")).trim();
+            const forcidade = String(pegarCampo(c, ["FORCIDADE", "cidade"], "")).trim();
+            const forestado = String(pegarCampo(c, ["FORESTADO", "estado", "uf"], "")).trim();
+            const payloadCli = JSON.stringify({
+              FORCODIGO: forcod,
+              FORNOME: fornome,
+              FORCNPJ: forcnpj,
+              FORCIDADE: forcidade,
+              FORESTADO: forestado
+            });
+            return `
+              <button type="button" onclick='selecionarClienteModal(${payloadCli})'
+                class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amplaOrange hover:bg-orange-50/40 transition">
+                <p class="text-xs font-bold text-slate-800">${forcod || "-"} - ${fornome || "Sem nome"}</p>
+                <p class="text-[11px] text-slate-500">${forcnpj || ""} ${forcidade ? `• ${forcidade}${forestado ? `/${forestado}` : ""}` : ""}</p>
+              </button>`;
+          })
           .join("")
       : `<p class="text-xs text-slate-400 text-center py-4">Nenhum cadastro encontrado.</p>`;
   } catch {
@@ -664,7 +705,7 @@ function selecionarClienteModal(cliente) {
   estadoPedido.cliente = cliente;
   document.getElementById("edtCodCliente").value = cliente.FORCODIGO || "";
   document.getElementById("edtCnpjCliente").value = cliente.FORCNPJ || "";
-  document.getElementById("lblNomeCliente").textContent = `${cliente.FORCODIGO} - ${cliente.FORNOME || ""}`;
+  document.getElementById("lblNomeCliente").textContent = `${cliente.FORCODIGO || ""} - ${cliente.FORNOME || ""}`;
   document.getElementById("lblSubCliente").textContent =
     `${cliente.FORCIDADE || ""}${cliente.FORESTADO ? ` / ${cliente.FORESTADO}` : ""}`;
   fecharModalClientes();
@@ -685,21 +726,26 @@ async function carregarListaPedidosModal() {
   try {
     const resp = await fetch("/api/pedidos");
     const data = await resp.json();
-    const pedidos = data.pedidos || [];
+    const pedidos = data.pedidos || data.dados || [];
     el.innerHTML = pedidos.length
       ? pedidos
           .map((p) => {
-            const cancelado = String(p.MOVCANCELADA || "N").toUpperCase() === "S";
+            const chave = pegarCampo(p, ["MOVCHAVE", "chave", "id"], "");
+            const doc = pegarCampo(p, ["MOVDOCUMENTO", "documento"], "");
+            const total = parseDecimal(pegarCampo(p, ["MOVTOTAL", "total"], 0));
+            const codCli = pegarCampo(p, ["MOVCLIFOR", "cliente_codigo"], "");
+            const nomeCli = pegarCampo(p, ["CLIENTE_NOME", "FORNOME", "cliente_nome"], "");
+            const cancelado = String(pegarCampo(p, ["MOVCANCELADA", "cancelada"], "N")).toUpperCase() === "S";
             return `
-              <button type="button" onclick="abrirPedidoExistente(${p.MOVCHAVE})"
+              <button type="button" onclick="abrirPedidoExistente(${chave})"
                 class="w-full text-left p-3 rounded-xl border ${
                   cancelado ? "border-rose-200 bg-rose-50/50" : "border-slate-200 hover:border-amplaOrange"
                 } transition">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-800">Pedido #${p.MOVCHAVE} ${p.MOVDOCUMENTO ? `(Doc. ${p.MOVDOCUMENTO})` : ""}</span>
-                  <span class="text-xs font-bold ${cancelado ? "text-rose-600" : "text-amplaDark"}">${formatarMoeda(p.MOVTOTAL)}</span>
+                  <span class="text-xs font-bold text-slate-800">Pedido #${chave || "-"} ${doc ? `(Doc. ${doc})` : ""}</span>
+                  <span class="text-xs font-bold ${cancelado ? "text-rose-600" : "text-amplaDark"}">${formatarMoeda(total)}</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">${p.MOVCLIFOR || ""} - ${p.CLIENTE_NOME || ""} ${cancelado ? "• CANCELADO" : ""}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${[codCli, nomeCli].filter(Boolean).join(" - ")} ${cancelado ? "• CANCELADO" : ""}</p>
               </button>
             `;
           })
@@ -714,49 +760,61 @@ async function abrirPedidoExistente(chavePedido) {
   try {
     const resp = await fetch(`/api/pedidos/${chavePedido}`);
     const data = await resp.json();
-    if (data.status !== "sucesso" || !data.pedido) {
+    const ped = data.pedido || data.dados;
+    if (data.status !== "sucesso" || !ped) {
       mostrarToast(data.mensagem || "Pedido não encontrado.", "erro");
       return;
     }
 
-    const ped = data.pedido;
-    estadoPedido.chavePedido = ped.MOVCHAVE;
-    estadoPedido.numDocumento = ped.MOVDOCUMENTO || "";
-    estadoPedido.cancelado = String(ped.MOVCANCELADA || "N").toUpperCase() === "S";
+    const chave = pegarCampo(ped, ["MOVCHAVE", "chave"], chavePedido);
+    const doc = pegarCampo(ped, ["MOVDOCUMENTO", "documento"], "");
+    const codCli = pegarCampo(ped, ["MOVCLIFOR", "cliente_codigo"], "");
+    const nomeCli = pegarCampo(ped, ["FORNOME", "CLIENTE_NOME"], "");
+    const cnpjCli = pegarCampo(ped, ["FORCNPJ", "cnpj"], "");
+    const cidCli = pegarCampo(ped, ["FORCIDADE", "cidade"], "");
+    const ufCli = pegarCampo(ped, ["FORESTADO", "estado"], "");
+    const movTotal = parseDecimal(pegarCampo(ped, ["MOVTOTAL", "total"], 0));
+
+    estadoPedido.chavePedido = chave;
+    estadoPedido.numDocumento = doc;
+    estadoPedido.cancelado = String(pegarCampo(ped, ["MOVCANCELADA", "cancelada"], "N")).toUpperCase() === "S";
     estadoPedido.cliente = {
-      FORCODIGO: ped.MOVCLIFOR,
-      FORNOME: ped.FORNOME,
-      FORCNPJ: ped.FORCNPJ,
-      FORCIDADE: ped.FORCIDADE,
-      FORESTADO: ped.FORESTADO
+      FORCODIGO: codCli,
+      FORNOME: nomeCli,
+      FORCNPJ: cnpjCli,
+      FORCIDADE: cidCli,
+      FORESTADO: ufCli
     };
     estadoPedido.itens = (data.itens || []).map((i) => ({
-      codigo_produto: String(i.ITEMPRODUTO || "").trim(),
-      descricao_produto: String(i.ITEMDESCRICAO || "").trim(),
+      codigo_produto: String(pegarCampo(i, ["ITEMPRODUTO", "codigo_produto"], "")).trim(),
+      descricao_produto: String(pegarCampo(i, ["ITEMDESCRICAO", "descricao_produto"], "")).trim(),
       unidade: "",
-      quantidade: Number(i.ITEMQUANTIA || 0),
-      valor_unitario: Number(i.ITEMVALORUNIT || 0)
+      quantidade: parseDecimal(pegarCampo(i, ["ITEMQUANTIA", "quantidade"], 0)),
+      valor_unitario: parseDecimal(pegarCampo(i, ["ITEMVALORUNIT", "valor_unitario"], 0))
     }));
 
-    estadoPedido.descontoValor = Number(ped.MOVDESCONTO || 0);
-    estadoPedido.descontoPc = Number(ped.MOVPCDESCONTO || 0);
-    estadoPedido.acrescimoValor = Number(ped.MOVACRESCIMO || 0);
-    estadoPedido.acrescimoPc = Number(ped.MOV_PC_ACRESCIMO || 0);
-    estadoPedido.pagamentos = [{ id: proximoIdPagamento++, forma: "PIX", valor: Number(ped.MOVTOTAL || 0) }];
+    estadoPedido.descontoValor = parseDecimal(pegarCampo(ped, ["MOVDESCONTO", "desconto"], 0));
+    estadoPedido.descontoPc = parseDecimal(pegarCampo(ped, ["MOVPCDESCONTO", "pc_desconto"], 0));
+    estadoPedido.acrescimoValor = parseDecimal(pegarCampo(ped, ["MOVACRESCIMO", "acrescimo"], 0));
+    estadoPedido.acrescimoPc = parseDecimal(pegarCampo(ped, ["MOV_PC_ACRESCIMO", "pc_acrescimo"], 0));
+    estadoPedido.pagamentos = [{ id: proximoIdPagamento++, forma: "PIX", valor: movTotal }];
 
-    document.getElementById("edtSequencial").value = ped.MOVCHAVE;
-    document.getElementById("edtNumPedido").value = ped.MOVDOCUMENTO || ped.MOVCHAVE;
-    document.getElementById("edtCodCliente").value = ped.MOVCLIFOR || "";
-    document.getElementById("edtCnpjCliente").value = ped.FORCNPJ || "";
-    document.getElementById("lblNomeCliente").textContent = `${ped.MOVCLIFOR || ""} - ${ped.FORNOME || ""}`;
-    document.getElementById("lblSubCliente").textContent = `${ped.FORCIDADE || ""}${ped.FORESTADO ? ` / ${ped.FORESTADO}` : ""}`;
+    document.getElementById("edtSequencial").value = chave;
+    document.getElementById("edtNumPedido").value = doc || chave;
+    document.getElementById("edtCodCliente").value = codCli;
+    document.getElementById("edtCnpjCliente").value = cnpjCli;
+    document.getElementById("lblNomeCliente").textContent = `${codCli} - ${nomeCli}`;
+    document.getElementById("lblSubCliente").textContent = `${cidCli}${ufCli ? ` / ${ufCli}` : ""}`;
 
-    if (ped.MOVDATA) document.getElementById("dtpDataPedido").value = String(ped.MOVDATA).slice(0, 10);
-    if (ped.MOVDATAFECHAMENTO) document.getElementById("dtpDataFaturado").value = String(ped.MOVDATAFECHAMENTO).slice(0, 10);
+    const dtPed = pegarCampo(ped, ["MOVDATA", "data"], "");
+    const dtFat = pegarCampo(ped, ["MOVDATAFECHAMENTO", "data_fechamento"], "");
+    if (dtPed) document.getElementById("dtpDataPedido").value = String(dtPed).slice(0, 10);
+    if (dtFat) document.getElementById("dtpDataFaturado").value = String(dtFat).slice(0, 10);
 
+    const cfopVal = pegarCampo(ped, ["MOVCFOP", "cfop"], "");
     const selCfop = document.getElementById("cbxCFOP");
-    if (selCfop && ped.MOVCFOP) {
-      const cfopLimpo = String(ped.MOVCFOP).replace(/\D/g, "");
+    if (selCfop && cfopVal) {
+      const cfopLimpo = String(cfopVal).replace(/\D/g, "");
       if ([...selCfop.options].some((o) => o.value === cfopLimpo)) {
         selCfop.value = cfopLimpo;
       }
@@ -772,7 +830,7 @@ async function abrirPedidoExistente(chavePedido) {
 
     const badge = document.getElementById("badgeStatusTop");
     if (badge) {
-      badge.textContent = estadoPedido.cancelado ? "Cancelado" : `Pedido #${ped.MOVCHAVE}`;
+      badge.textContent = estadoPedido.cancelado ? "Cancelado" : `Pedido #${chave}`;
     }
 
     renderizarFormasPagamento();
