@@ -19,15 +19,17 @@
       <div class="alerta-erro" role="alert">{{ erro }}</div>
     {% endif %}
 
-    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" autocomplete="off">
+    <form id="formLogin" method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" autocomplete="off">
       <div class="campo">
         <label for="usuario">Usuário</label>
         <input
           id="usuario"
           name="usuario"
           type="text"
-          value="{{ usuario or '' }}"
+          value="{{ (usuario or '') | upper }}"
           placeholder="Digite seu usuário"
+          style="text-transform: uppercase;"
+          oninput="forcarMaiusculaUsuario(this)"
           required
           autofocus
         />
@@ -40,8 +42,17 @@
           name="senha"
           type="password"
           placeholder="Digite sua senha"
+          onkeydown="verificarCapsLock(event)"
+          onkeyup="verificarCapsLock(event)"
+          onfocus="verificarCapsLock(event)"
+          onblur="esconderCapsLock()"
           required
         />
+        <label
+          id="lblCapsLock"
+          for="senha"
+          style="display: none; margin-top: 6px; font-size: 12px; color: #d97706; font-weight: 600;"
+        >Você está com o caps lock ativado</label>
       </div>
 
       <button type="submit" class="btn-entrar">Entrar</button>
@@ -51,5 +62,51 @@
       {{ nome_base_fdb }} &bull; {{ versao_firebird }}
     </div>
   </main>
+
+  <script>
+    function forcarMaiusculaUsuario(input) {
+      const inicio = input.selectionStart;
+      const fim = input.selectionEnd;
+      input.value = String(input.value || "").toUpperCase();
+      if (typeof inicio === "number" && typeof fim === "number") {
+        input.setSelectionRange(inicio, fim);
+      }
+    }
+
+    function verificarCapsLock(event) {
+      const lbl = document.getElementById("lblCapsLock");
+      if (!lbl) return;
+
+      let ativo = false;
+      if (event && typeof event.getModifierState === "function") {
+        ativo = event.getModifierState("CapsLock");
+      }
+      if (event && event.type === "keydown" && event.key === "CapsLock") {
+        ativo = !ativo;
+      }
+
+      lbl.style.display = ativo ? "block" : "none";
+    }
+
+    function esconderCapsLock() {
+      const lbl = document.getElementById("lblCapsLock");
+      if (lbl) lbl.style.display = "none";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const inpUsuario = document.getElementById("usuario");
+      const form = document.getElementById("formLogin");
+
+      if (inpUsuario && inpUsuario.value) {
+        inpUsuario.value = inpUsuario.value.toUpperCase();
+      }
+
+      if (form && inpUsuario) {
+        form.addEventListener("submit", () => {
+          inpUsuario.value = String(inpUsuario.value || "").trim().toUpperCase();
+        });
+      }
+    });
+  </script>
 </body>
 </html>
