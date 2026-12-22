@@ -31,19 +31,30 @@ def _numero_ou_zero(valor):
 @pedidos_bp.route("/api/cfops", methods=["GET"])
 @login_obrigatorio
 def listar_cfops():
+    somente_sem_estoque = (request.args.get("somente_sem_estoque") or "").strip().lower() in (
+        "1",
+        "true",
+        "s",
+        "sim",
+    )
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
+                where_extra = ""
+                if somente_sem_estoque:
+                    where_extra = " AND UPPER(TRIM(COALESCE(CFOPESTOQUE, 'N'))) <> 'S'"
+
                 cursor.execute(
-                    """
+                    f"""
                     SELECT
                         CFOPSEQUENCIAL,
                         TRIM(CAST(CFOPCODIGO AS VARCHAR(20))) AS CFOPCODIGO,
                         TRIM(COALESCE(CFOPDESCRICAO, '')) AS CFOPDESCRICAO,
-                        COALESCE(CFOPESTOQUE, 'N') AS CFOPESTOQUE
+                        UPPER(TRIM(COALESCE(CFOPESTOQUE, 'N'))) AS CFOPESTOQUE
                     FROM CFOP
                     WHERE COALESCE(CFOP_SITUACAO, 'A') = 'A'
                       AND CFOPCODIGO IS NOT NULL
+                      {where_extra}
                     ORDER BY CFOPCODIGO, CFOPDESCRICAO
                     """
                 )
@@ -175,6 +186,7 @@ def listar_pedidos():
                         COALESCE(M.MOVCANCELADA, 'N') AS MOVCANCELADA
                     FROM MOVDOC M
                     LEFT JOIN CPAFOR F ON F.FORCODIGO = M.MOVCLIFOR
+                    WHERE COALESCE(M.MOVTIPO2, 'P') <> 'O'
                     ORDER BY M.MOVCHAVE DESC
                     """
                 )
@@ -199,7 +211,8 @@ def obter_pedido(chave_pedido):
                         M.MOVVALOR, M.MOVDESCONTO, M.MOVPCDESCONTO,
                         M.MOVACRESCIMO, M.MOV_PC_ACRESCIMO,
                         M.MOVTOTAL, M.MOVEMPRESA, M.MOVUSUARIO,
-                        COALESCE(M.MOVCANCELADA, 'N') AS MOVCANCELADA
+                        COALESCE(M.MOVCANCELADA, 'N') AS MOVCANCELADA,
+                        COALESCE(M.MOVTIPO2, 'P') AS MOVTIPO2
                     FROM MOVDOC M
                     LEFT JOIN CPAFOR F ON F.FORCODIGO = M.MOVCLIFOR
                     WHERE M.MOVCHAVE = ?
@@ -422,11 +435,11 @@ def salvar_pedido():
                         """
                         INSERT INTO MOVDOC (
                             MOVCHAVE, MOVDOCUMENTO, MOVCLIFOR, MOVDATA,
-                            MOVDATAFECHAMENTO, MOVCFOP,
+                            MOVDATAFECHAMENTO, MOVCFOP, MOVTIPO, MOVTIPO2,
                             MOVVALOR, MOVDESCONTO, MOVPCDESCONTO,
                             MOVACRESCIMO, MOV_PC_ACRESCIMO,
                             MOVTOTAL, MOVEMPRESA, MOVUSUARIO
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, 'S', 'P', ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         [
                             chave_pedido,

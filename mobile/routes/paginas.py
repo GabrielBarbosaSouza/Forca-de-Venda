@@ -15,3 +15,9 @@ def tela_clientes():
 @login_obrigatorio
 def tela_pedidos():
     return render_template("pedidos.html")
+
+
+@paginas_bp.route("/orcamentos")
+@login_obrigatorio
+def tela_orcamentos():
+    return render_template("orcamentos.html")

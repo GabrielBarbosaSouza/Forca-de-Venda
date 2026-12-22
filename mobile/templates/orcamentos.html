@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orçamento — Ampla Tecnologia</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.ico') }}" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amplaBg: '#F1F5F9',
+            amplaOrange: '#FF6A00',
+            amplaOrangeHover: '#E55E00',
+            amplaDark: '#262626',
+            amplaDarker: '#1C1C1C'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-amplaBg min-h-screen flex flex-col text-slate-800 antialiased">
+
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/50"></div>
+  <aside id="drawerMenu" class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-amplaDark text-white flex flex-col justify-between transform -translate-x-full transition-transform duration-200 shadow-2xl">
+    <div>
+      <div class="p-4 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla" class="w-9 h-9 rounded-xl object-cover" />
+          <div>
+            <p class="text-sm font-bold leading-tight">Ampla Tecnologia</p>
+            <p class="text-xs text-amplaOrange font-semibold">Força de Venda</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleDrawer(false)" class="p-1.5 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-3.5 space-y-2 border-b border-white/10">
+        <button type="button" onclick="toggleDrawer(false); novoOrcamento();" class="w-full py-2.5 px-4 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white text-xs font-bold">+ Novo Orçamento</button>
+        <button type="button" onclick="toggleDrawer(false); abrirModalOrcamentos();" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold">Pesquisar Orçamentos</button>
+      </div>
+      <div class="p-3.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Módulos</p>
+        <nav class="space-y-1.5">
+          <a href="/orcamentos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border-l-4 border-amplaOrange text-white text-xs font-bold">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Orçamento</span>
+          </a>
+          <a href="/pedidos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Pedido de Venda</span>
+          </a>
+          <a href="/clientes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
+            <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Clientes / Fornecedores</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+    <div class="bg-amplaDarker border-t border-white/10 p-3.5 space-y-2 text-xs">
+      {% if session.get('usuario_nome') %}
+      <div class="text-slate-300 truncate">Usuário: <strong class="text-white">{{ session.get('usuario_nome') }}</strong></div>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}" class="block text-center py-2 rounded-xl bg-white/10 hover:bg-red-500/20 text-slate-200 font-bold">Sair</a>
+    </div>
+  </aside>
+
+  <header class="bg-amplaDark text-white px-3.5 sm:px-6 py-2.5 sticky top-0 z-20 shadow-md">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" onclick="toggleDrawer(true)" class="p-2.5 rounded-xl bg-amplaDarker hover:bg-white/10 text-white">☰</button>
+        <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla" class="h-7 sm:h-8 w-auto object-contain" />
+        <div class="truncate">
+          <div class="text-xs sm:text-sm font-bold leading-none">Ampla Tecnologia</div>
+          <div class="text-[11px] text-orange-400 font-semibold leading-tight mt-0.5">Orçamento</div>
+        </div>
+      </div>
+      <nav class="hidden md:flex items-center gap-2">
+        <a href="/clientes" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold">Clientes / Fornecedores</a>
+        <a href="/pedidos" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold">Pedido de Venda</a>
+        <a href="/orcamentos" class="px-3.5 py-1.5 rounded-xl bg-amplaOrange text-white text-xs font-bold">Orçamento</a>
+      </nav>
+      <div class="flex items-center gap-1.5">
+        <span id="badgeStatusOrc" class="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">Novo Orçamento</span>
+        <button type="button" onclick="novoOrcamento()" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-xs font-bold">Incluir</button>
+        <button type="button" onclick="abrirModalOrcamentos()" class="px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-xs font-bold">Pesquisar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <div class="lg:col-span-7 space-y-3">
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Chave</label>
+            <input id="edtNumOrcamento" type="text" readonly value="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label for="edtCodCliente" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Cliente (Cód.)</label>
+            <div class="flex gap-1">
+              <input id="edtCodCliente" type="text" inputmode="numeric" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold" />
+              <button type="button" onclick="abrirModalClientes()" class="px-2.5 rounded-xl bg-amplaDark text-white text-xs font-bold">...</button>
+            </div>
+          </div>
+          <div>
+            <label for="dtpDataOrc" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Data</label>
+            <input id="dtpDataOrc" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs" />
+          </div>
+          <div>
+            <label for="dtpValidadeOrc" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Validade</label>
+            <input id="dtpValidadeOrc" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="lblNomeCliente" class="text-xs sm:text-sm font-bold text-slate-800 truncate">Selecione um cliente</p>
+            <p id="lblSubCliente" class="text-[11px] text-slate-500 truncate">Pesquise por código ou nome</p>
+          </div>
+          <button type="button" onclick="buscarClientePorCodigo()" class="px-3 py-1.5 rounded-xl bg-orange-50 text-amplaOrange text-xs font-semibold border border-orange-200">Carregar</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div>
+            <label for="cbxCFOP" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">CFOP (sem estoque)</label>
+            <select id="cbxCFOP" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="cbxCfopVenda" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">CFOP para converter em Pedido</label>
+            <select id="cbxCfopVenda" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold"></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex gap-2">
+        <input id="inpBuscaProduto" type="text" placeholder="Buscar produto por código ou descrição..." oninput="renderizarProdutos()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm" />
+        <button type="button" onclick="buscarProdutosApi()" class="px-4 rounded-xl bg-amplaDark text-white text-xs font-bold">Buscar</button>
+      </section>
+
+      <div class="flex gap-2.5 items-start">
+        <aside class="w-28 sm:w-36 shrink-0 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase text-slate-400 px-1">Grupos</div>
+          <div id="listaGrupos" class="flex flex-col gap-1.5"></div>
+        </aside>
+        <section id="listaProdutos" class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></section>
+      </div>
+    </div>
+
+    <aside class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden sticky top-20">
+      <div class="bg-amplaDark text-white px-4 py-3 flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase">Itens do Orçamento</h2>
+        <span id="lblQtdItensOrc" class="text-xs font-bold text-orange-400">0 itens</span>
+      </div>
+      <div id="listaItensOrc" class="p-3.5 space-y-2 max-h-[380px] overflow-y-auto"></div>
+      <div class="border-t border-slate-200 p-4 bg-slate-50 space-y-2.5">
+        <div class="flex justify-between text-xs">
+          <span class="text-slate-500 font-bold">Valor Total</span>
+          <span id="lblTotalOrc" class="text-lg font-bold text-amplaDark">R$ 0,00</span>
+        </div>
+        <button type="button" onclick="salvarOrcamento()" class="w-full py-3 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold text-xs">Gravar Orçamento</button>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="converterEmPedido()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Virar Pedido</button>
+          <button type="button" onclick="cancelarOrcamento()" class="py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">Cancelar</button>
+          <button type="button" onclick="excluirOrcamento()" class="py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">Excluir</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="modalClientes" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+      <div class="bg-amplaDark text-white px-4 py-3 flex justify-between items-center">
+        <div>
+          <h3 class="text-xs font-bold uppercase">Selecionar cliente</h3>
+          <p class="text-[11px] text-slate-300">Pesquise por código ou nome</p>
+        </div>
+        <button type="button" onclick="fecharModalClientes()" class="text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+      <div class="p-3 border-b"><input id="inpBuscaClienteModal" type="text" oninput="buscarClientesModalApi()" placeholder="Digite o código ou nome..." class="w-full px-3 py-2 text-xs bg-slate-100 rounded-xl" /></div>
+      <div id="listaClientesModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <div id="modalOrcamentos" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+      <div class="bg-amplaDark text-white px-4 py-3 flex justify-between items-center">
+        <h3 class="text-xs font-bold uppercase">Orçamentos Salvos</h3>
+        <button type="button" onclick="fecharModalOrcamentos()" class="text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+      <div id="listaOrcamentosModal" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <div id="toastFeedback" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-white text-xs font-bold shadow-lg">
+    <span id="toastTexto"></span>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/orcamentos.js') }}"></script>
+</body>
+</html>

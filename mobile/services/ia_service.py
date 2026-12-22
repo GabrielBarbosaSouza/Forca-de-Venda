@@ -1,0 +1,87 @@
+import json
+import os
+from urllib import request as urlrequest
+from urllib.error import URLError, HTTPError
+
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+
+def _montar_instrucao_modulo(modulo: str) -> str:
+    base = (
+        "Você é um assistente integrado ao sistema Força de Venda (Ampla Tecnologia / SisAmpla). "
+        "Nunca acesse banco diretamente; apenas proponha uma ação estruturada quando o usuário pedir "
+        "para criar ou alterar dados. Nunca peça ou repita senhas, tokens ou chaves. "
+        "Responda SEMPRE em JSON válido no formato: "
+        '{"resposta": "texto curto em pt-BR", "acao": null | {"tipo": "...", "payload": {...}}}.'
+    )
+    regras = {
+        "CLIENTES": "Ações permitidas: buscar_cliente, preparar_cliente.",
+        "ORCAMENTOS": (
+            "Ações permitidas: preparar_orcamento, preparar_conversao_pedido. "
+            "Orçamentos usam MOVTIPO='S', MOVTIPO2='O' e CFOP sem baixa de estoque."
+        ),
+        "PEDIDOS": "Ações permitidas: preparar_pedido. Pedidos usam MOVTIPO='S', MOVTIPO2='P'.",
+    }
+    return f"{base} {regras.get(modulo.upper(), '')}"
+
+
+def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None) -> dict:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return {
+            "status": "indisponivel",
+            "resposta": "GEMINI_API_KEY não configurada no ambiente. Preencha os campos manualmente.",
+            "acao": None,
+            "modelo": GEMINI_MODEL,
+        }
+
+    prompt_usuario = json.dumps(
+        {"modulo": modulo.upper(), "mensagem": mensagem, "contexto": contexto or {}},
+        ensure_ascii=False,
+    )
+
+    endpoint = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent?key={api_key}"
+    )
+    corpo = {
+        "systemInstruction": {"parts": [{"text": _montar_instrucao_modulo(modulo)}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt_usuario}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 600,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    req = urlrequest.Request(
+        endpoint,
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urlrequest.urlopen(req, timeout=20) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        texto = (
+            raw.get("candidates", [{}])[0]
+            .get("content", {})
+            .get("parts", [{}])[0]
+            .get("text", "")
+        )
+        parsed = json.loads(texto) if texto else {}
+        return {
+            "status": "ok",
+            "resposta": str(parsed.get("resposta") or "Proposta gerada. Revise antes de gravar."),
+            "acao": parsed.get("acao"),
+            "modelo": GEMINI_MODEL,
+        }
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError) as erro:
+        return {
+            "status": "erro",
+            "resposta": f"Não foi possível consultar a IA agora ({erro}). Continue manualmente.",
+            "acao": None,
+            "modelo": GEMINI_MODEL,
+        }
