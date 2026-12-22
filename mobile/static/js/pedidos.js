@@ -6,6 +6,7 @@ let estadoPedido = {
   itens: [],
   grupos: [],
   produtos: [],
+  _produtosFiltrados: [],
   cfops: [],
   grupoAtivo: "TODOS",
   descontoValor: 0,
@@ -19,6 +20,15 @@ let estadoPedido = {
 
 let proximoIdPagamento = 2;
 let callbackConfirmacao = null;
+
+function escHtmlPedido(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function pegarCampo(obj, chaves, padrao = "") {
   if (!obj || typeof obj !== "object") return padrao;
@@ -290,7 +300,7 @@ function renderizarFormasPagamento() {
             class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amplaOrange">
             ${options}
           </select>
-          <input id="pagtoValor_${p.id}" type="text" inputmode="decimal" value="${valorFmt}"
+          <input id="pagtoValor_${p.id}" type="text" inputmode="decimal" value="${escHtmlPedido(valorFmt)}"
             oninput="alterarValorPagamento(${p.id}, this.value)"
             ${estadoPedido.cancelado ? "disabled" : ""}
             class="w-28 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-right focus:outline-none focus:border-amplaOrange" />
@@ -390,6 +400,17 @@ function adicionarProdutoAoPedido(produto) {
   recalcularTotaisUI();
 }
 
+function adicionarProdutoPorIndice(idx) {
+  const p = estadoPedido._produtosFiltrados?.[idx];
+  if (!p) return;
+  adicionarProdutoAoPedido({
+    PRDCODIGO: String(pegarCampo(p, ["PRDCODIGO", "PROCOD", "codigo"], "")).trim(),
+    PRDDESCRICAO: String(pegarCampo(p, ["PRDDESCRICAO", "PRODES", "descricao"], "")).trim(),
+    PRDUNIDADE: String(pegarCampo(p, ["PRDUNIDADE", "PROUNI", "unidade"], "")).trim(),
+    PRDPRECOVENDA: Number(parseDecimal(pegarCampo(p, ["PRDPRECOVENDA", "PROVAL", "preco"], 0)))
+  });
+}
+
 function renderizarItensPedido() {
   const alvoDesktop = document.getElementById("listaItensDesktop");
   const alvoRevisao = document.getElementById("listaItensRevisao");
@@ -399,23 +420,25 @@ function renderizarItensPedido() {
         .map((item) => {
           const totalItem = Number((Number(item.quantidade || 0) * Number(item.valor_unitario || 0)).toFixed(2));
           const qtdInputVal = Number(item.quantidade || 0).toFixed(2).replace(".", ",");
+          const codEsc = escHtmlPedido(item.codigo_produto);
+          const descEsc = escHtmlPedido(item.descricao_produto || item.codigo_produto);
           return `
             <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
               <div class="min-w-0 flex-1">
-                <p class="font-bold text-slate-800 truncate">${item.descricao_produto || item.codigo_produto}</p>
-                <p class="text-[11px] text-slate-500">Cód. ${item.codigo_produto} • Unit. ${formatarMoeda(item.valor_unitario)}</p>
+                <p class="font-bold text-slate-800 truncate">${descEsc}</p>
+                <p class="text-[11px] text-slate-500">Cód. ${codEsc} • Unit. ${formatarMoeda(item.valor_unitario)}</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="incrementarQuantidadeItem('${item.codigo_produto}', -1)"
+                <button type="button" onclick="incrementarQuantidadeItem('${codEsc}', -1)"
                   ${estadoPedido.cancelado ? "disabled" : ""}
                   class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
-                <input type="text" inputmode="decimal" value="${qtdInputVal}"
-                  aria-label="Quantidade de ${item.descricao_produto || item.codigo_produto}"
-                  onchange="alterarQuantidadeItem('${item.codigo_produto}', this.value)"
-                  onkeydown="if(event.key==='Enter'){event.preventDefault();alterarQuantidadeItem('${item.codigo_produto}', this.value);}"
+                <input type="text" inputmode="decimal" value="${escHtmlPedido(qtdInputVal)}"
+                  aria-label="Quantidade de ${descEsc}"
+                  onchange="alterarQuantidadeItem('${codEsc}', this.value)"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();alterarQuantidadeItem('${codEsc}', this.value);}"
                   ${estadoPedido.cancelado ? "disabled" : ""}
                   class="w-16 text-center bg-slate-50 border border-slate-200 rounded-lg py-1 text-xs font-bold focus:outline-none focus:border-amplaOrange" />
-                <button type="button" onclick="incrementarQuantidadeItem('${item.codigo_produto}', 1)"
+                <button type="button" onclick="incrementarQuantidadeItem('${codEsc}', 1)"
                   ${estadoPedido.cancelado ? "disabled" : ""}
                   class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
               </div>
@@ -451,13 +474,13 @@ function renderizarGrupos() {
       const desc = String(pegarCampo(g, ["GRUPODESCRICAO", "descricao", "nome"], chave)).trim();
       const ativo = String(estadoPedido.grupoAtivo) === chave;
       return `
-        <button type="button" onclick="selecionarGrupo('${chave}')"
+        <button type="button" onclick="selecionarGrupo('${escHtmlPedido(chave)}')"
           class="w-full text-left px-2.5 py-2 rounded-xl text-xs font-bold truncate transition ${
             ativo
               ? "bg-amplaOrange text-white shadow-sm"
               : "bg-white text-slate-700 hover:bg-orange-50 border border-slate-200"
           }">
-          ${desc || "Grupo"}
+          ${escHtmlPedido(desc || "Grupo")}
         </button>
       `;
     })
@@ -494,36 +517,32 @@ function renderizarProdutos() {
     return cod.includes(termo) || desc.includes(termo) || grp.includes(termo);
   });
 
+  estadoPedido._produtosFiltrados = filtrados;
+
   if (!filtrados.length) {
     el.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">Nenhum produto encontrado.</div>`;
     return;
   }
 
   el.innerHTML = filtrados
-    .map((p) => {
+    .map((p, idx) => {
       const cod = String(pegarCampo(p, ["PRDCODIGO", "PROCOD", "codigo"], "")).trim();
       const desc = String(pegarCampo(p, ["PRDDESCRICAO", "PRODES", "descricao"], "")).trim();
       const preco = Number(parseDecimal(pegarCampo(p, ["PRDPRECOVENDA", "PROVAL", "preco"], 0)));
       const un = String(pegarCampo(p, ["PRDUNIDADE", "PROUNI", "unidade"], "")).trim();
       const noPedido = estadoPedido.itens.find((i) => String(i.codigo_produto) === cod);
-      const payloadProd = JSON.stringify({
-        PRDCODIGO: cod,
-        PRDDESCRICAO: desc,
-        PRDUNIDADE: un,
-        PRDPRECOVENDA: preco
-      });
       return `
         <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-col justify-between gap-2">
           <div>
             <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-400">
-              <span>CÓD. ${cod || "-"}</span>
-              ${un ? `<span>${un}</span>` : ""}
+              <span>CÓD. ${escHtmlPedido(cod || "-")}</span>
+              ${un ? `<span>${escHtmlPedido(un)}</span>` : ""}
             </div>
-            <p class="text-xs font-bold text-slate-800 mt-0.5 line-clamp-2">${desc || "Sem descrição"}</p>
+            <p class="text-xs font-bold text-slate-800 mt-0.5 line-clamp-2">${escHtmlPedido(desc || "Sem descrição")}</p>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <span class="text-sm font-bold text-amplaDark">${formatarMoeda(preco)}</span>
-            <button type="button" onclick='adicionarProdutoAoPedido(${payloadProd})'
+            <button type="button" onclick="adicionarProdutoPorIndice(${idx})"
               class="px-3 py-1.5 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white text-xs font-bold transition">
               ${noPedido ? `+1 (${formatarQtd(noPedido.quantidade)})` : "+ Adicionar"}
             </button>
@@ -539,16 +558,16 @@ async function carregarCfops() {
   if (!sel) return;
   try {
     const resp = await fetch("/api/cfops");
-    const data = await resp.json();
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     const lista = data.cfops || data.dados || [];
-    if (data.status === "sucesso" && Array.isArray(lista) && lista.length) {
+    if (resp.ok && data.status === "sucesso" && Array.isArray(lista) && lista.length) {
       estadoPedido.cfops = lista;
       sel.innerHTML = lista
         .map((c) => {
           const cod = String(pegarCampo(c, ["CFOPCODIGO", "codigo"], "")).trim();
           const desc = String(pegarCampo(c, ["CFOPDESCRICAO", "descricao"], "")).trim();
           const selected = cod === "5102" ? "selected" : "";
-          return `<option value="${cod}" ${selected}>${cod}${desc ? ` - ${desc}` : ""}</option>`;
+          return `<option value="${escHtmlPedido(cod)}" ${selected}>${escHtmlPedido(cod)}${desc ? ` - ${escHtmlPedido(desc)}` : ""}</option>`;
         })
         .join("");
       if (!sel.value && lista.length) {
@@ -565,7 +584,8 @@ async function carregarCfops() {
 async function carregarGrupos() {
   try {
     const resp = await fetch("/api/grupos");
-    const data = await resp.json();
+    if (!resp.ok) return;
+    const data = await resp.json().catch(() => ({}));
     if (data.status === "sucesso") {
       estadoPedido.grupos = data.grupos || data.dados || [];
       renderizarGrupos();
@@ -580,16 +600,16 @@ async function carregarUsuarios() {
   if (!sel) return;
   try {
     const resp = await fetch("/api/usuarios");
-    const data = await resp.json();
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     const lista = data.usuarios || data.dados || [];
     const logadoId = data.usuario_logado_id != null ? String(data.usuario_logado_id) : "";
-    if (data.status === "sucesso" && Array.isArray(lista) && lista.length) {
+    if (resp.ok && data.status === "sucesso" && Array.isArray(lista) && lista.length) {
       sel.innerHTML = lista
         .map((u) => {
           const cod = String(pegarCampo(u, ["USUCODIGO", "codigo", "id"], "1"));
-          const nome = pegarCampo(u, ["USUNOME", "nome"], "USUÁRIO");
+          const nome = String(pegarCampo(u, ["USUNOME", "nome"], "USUÁRIO"));
           const selected = logadoId && cod === logadoId ? "selected" : "";
-          return `<option value="${cod}" ${selected}>${cod} - ${nome}</option>`;
+          return `<option value="${escHtmlPedido(cod)}" ${selected}>${escHtmlPedido(cod)} - ${escHtmlPedido(nome)}</option>`;
         })
         .join("");
     } else {
@@ -609,7 +629,8 @@ async function buscarProdutosApi() {
 
   try {
     const resp = await fetch(`/api/produtos?${params.toString()}`);
-    const data = await resp.json();
+    if (!resp.ok) return mostrarToast("Erro ao carregar produtos.", "erro");
+    const data = await resp.json().catch(() => ({}));
     if (data.status === "sucesso") {
       estadoPedido.produtos = data.produtos || data.dados || [];
       renderizarProdutos();
@@ -627,9 +648,9 @@ async function buscarClientePorCodigo() {
   }
   try {
     const resp = await fetch(`/api/clientes/${encodeURIComponent(cod)}`);
-    const data = await resp.json();
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     const cli = data.cliente || data.dados;
-    if (data.status === "sucesso" && cli) {
+    if (resp.ok && data.status === "sucesso" && cli) {
       const forcod = pegarCampo(cli, ["FORCODIGO", "codigo"], cod);
       const fornome = pegarCampo(cli, ["FORNOME", "nome"], "");
       const forcnpj = pegarCampo(cli, ["FORCNPJ", "cnpj"], "");
@@ -672,28 +693,26 @@ async function buscarClientesModalApi() {
   if (!el) return;
   try {
     const resp = await fetch(`/api/clientes?busca=${encodeURIComponent(busca)}`);
-    const data = await resp.json();
+    if (!resp.ok) {
+      el.innerHTML = `<p class="text-xs text-rose-600 text-center py-4">Erro ao buscar clientes.</p>`;
+      return;
+    }
+    const data = await resp.json().catch(() => ({}));
     const lista = data.clientes || data.dados || [];
+    estadoPedido._clientesModal = lista;
     el.innerHTML = lista.length
       ? lista
-          .map((c) => {
+          .map((c, idx) => {
             const forcod = String(pegarCampo(c, ["FORCODIGO", "codigo"], "")).trim();
             const fornome = String(pegarCampo(c, ["FORNOME", "nome"], "")).trim();
             const forcnpj = String(pegarCampo(c, ["FORCNPJ", "cnpj"], "")).trim();
             const forcidade = String(pegarCampo(c, ["FORCIDADE", "cidade"], "")).trim();
             const forestado = String(pegarCampo(c, ["FORESTADO", "estado", "uf"], "")).trim();
-            const payloadCli = JSON.stringify({
-              FORCODIGO: forcod,
-              FORNOME: fornome,
-              FORCNPJ: forcnpj,
-              FORCIDADE: forcidade,
-              FORESTADO: forestado
-            });
             return `
-              <button type="button" onclick='selecionarClienteModal(${payloadCli})'
+              <button type="button" onclick="selecionarClienteModalPorIdx(${idx})"
                 class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amplaOrange hover:bg-orange-50/40 transition">
-                <p class="text-xs font-bold text-slate-800">${forcod || "-"} - ${fornome || "Sem nome"}</p>
-                <p class="text-[11px] text-slate-500">${forcnpj || ""} ${forcidade ? `• ${forcidade}${forestado ? `/${forestado}` : ""}` : ""}</p>
+                <p class="text-xs font-bold text-slate-800">${escHtmlPedido(forcod || "-")} - ${escHtmlPedido(fornome || "Sem nome")}</p>
+                <p class="text-[11px] text-slate-500">${escHtmlPedido(forcnpj || "")} ${forcidade ? `• ${escHtmlPedido(forcidade)}${forestado ? `/${escHtmlPedido(forestado)}` : ""}` : ""}</p>
               </button>`;
           })
           .join("")
@@ -703,7 +722,16 @@ async function buscarClientesModalApi() {
   }
 }
 
-function selecionarClienteModal(cliente) {
+function selecionarClienteModalPorIdx(idx) {
+  const c = estadoPedido._clientesModal?.[idx];
+  if (!c) return;
+  const cliente = {
+    FORCODIGO: String(pegarCampo(c, ["FORCODIGO", "codigo"], "")).trim(),
+    FORNOME: String(pegarCampo(c, ["FORNOME", "nome"], "")).trim(),
+    FORCNPJ: String(pegarCampo(c, ["FORCNPJ", "cnpj"], "")).trim(),
+    FORCIDADE: String(pegarCampo(c, ["FORCIDADE", "cidade"], "")).trim(),
+    FORESTADO: String(pegarCampo(c, ["FORESTADO", "estado", "uf"], "")).trim()
+  };
   estadoPedido.cliente = cliente;
   document.getElementById("edtCodCliente").value = cliente.FORCODIGO || "";
   document.getElementById("edtCnpjCliente").value = cliente.FORCNPJ || "";
@@ -727,12 +755,16 @@ async function carregarListaPedidosModal() {
   if (!el) return;
   try {
     const resp = await fetch("/api/pedidos");
-    const data = await resp.json();
+    if (!resp.ok) {
+      el.innerHTML = `<p class="text-xs text-rose-600 text-center py-4">Erro ao listar pedidos.</p>`;
+      return;
+    }
+    const data = await resp.json().catch(() => ({}));
     const pedidos = data.pedidos || data.dados || [];
     el.innerHTML = pedidos.length
       ? pedidos
           .map((p) => {
-            const chave = pegarCampo(p, ["MOVCHAVE", "chave", "id"], "");
+            const chave = Number(pegarCampo(p, ["MOVCHAVE", "chave", "id"], 0));
             const doc = pegarCampo(p, ["MOVDOCUMENTO", "documento"], "");
             const total = parseDecimal(pegarCampo(p, ["MOVTOTAL", "total"], 0));
             const codCli = pegarCampo(p, ["MOVCLIFOR", "cliente_codigo"], "");
@@ -744,10 +776,10 @@ async function carregarListaPedidosModal() {
                   cancelado ? "border-rose-200 bg-rose-50/50" : "border-slate-200 hover:border-amplaOrange"
                 } transition">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-800">Pedido #${chave || "-"} ${doc ? `(Doc. ${doc})` : ""}</span>
+                  <span class="text-xs font-bold text-slate-800">Pedido #${escHtmlPedido(chave || "-")} ${doc ? `(Doc. ${escHtmlPedido(doc)})` : ""}</span>
                   <span class="text-xs font-bold ${cancelado ? "text-rose-600" : "text-amplaDark"}">${formatarMoeda(total)}</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">${[codCli, nomeCli].filter(Boolean).join(" - ")} ${cancelado ? "• CANCELADO" : ""}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escHtmlPedido([codCli, nomeCli].filter(Boolean).join(" - "))} ${cancelado ? "• CANCELADO" : ""}</p>
               </button>
             `;
           })
@@ -760,10 +792,10 @@ async function carregarListaPedidosModal() {
 
 async function abrirPedidoExistente(chavePedido) {
   try {
-    const resp = await fetch(`/api/pedidos/${chavePedido}`);
-    const data = await resp.json();
+    const resp = await fetch(`/api/pedidos/${encodeURIComponent(chavePedido)}`);
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     const ped = data.pedido || data.dados;
-    if (data.status !== "sucesso" || !ped) {
+    if (!resp.ok || data.status !== "sucesso" || !ped) {
       mostrarToast(data.mensagem || "Pedido não encontrado.", "erro");
       return;
     }
@@ -950,7 +982,7 @@ async function salvarPedido() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    const data = await resp.json();
+    const data = await resp.json().catch(() => ({}));
     if (resp.ok && data.status === "sucesso") {
       estadoPedido.chavePedido = data.chave_pedido;
       document.getElementById("edtSequencial").value = data.chave_pedido;
@@ -974,8 +1006,8 @@ function cancelarPedido() {
   }
   abrirConfirmacao("Cancelar Pedido", `Deseja cancelar o pedido #${estadoPedido.chavePedido}?`, async () => {
     try {
-      const resp = await fetch(`/api/pedidos/${estadoPedido.chavePedido}/cancelar`, { method: "POST" });
-      const data = await resp.json();
+      const resp = await fetch(`/api/pedidos/${encodeURIComponent(estadoPedido.chavePedido)}/cancelar`, { method: "POST" });
+      const data = await resp.json().catch(() => ({}));
       if (resp.ok && data.status === "sucesso") {
         estadoPedido.cancelado = true;
         document.getElementById("bannerPedidoCancelado")?.classList.remove("hidden");
@@ -1002,8 +1034,8 @@ function excluirPedido() {
   const chave = estadoPedido.chavePedido;
   abrirConfirmacao("Excluir Pedido", `Deseja excluir permanentemente o pedido #${chave}?`, async () => {
     try {
-      const resp = await fetch(`/api/pedidos/${chave}`, { method: "DELETE" });
-      const data = await resp.json();
+      const resp = await fetch(`/api/pedidos/${encodeURIComponent(chave)}`, { method: "DELETE" });
+      const data = await resp.json().catch(() => ({}));
       if (resp.ok && data.status === "sucesso") {
         fecharModalRevisao();
         novoPedido();

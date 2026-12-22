@@ -16,6 +16,15 @@ const CAMPOS_MAIUSCULOS = [
   'forcontato'
 ];
 
+function escHtmlCliente(v) {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   configurarEventosCampos();
   carregarCadastros();
@@ -124,7 +133,7 @@ function atualizarEstadoDocumento() {
   const digitos = apenasDigitos(inpDoc.value, 14);
 
   if (tipo === 'F') {
-    inpDoc.maxLength = 14; // 000.000.000-00
+    inpDoc.maxLength = 14;
     inpDoc.placeholder = '000.000.000-00';
     if (lblDoc) lblDoc.textContent = 'CPF';
     if (digitos.length > 11) {
@@ -132,12 +141,11 @@ function atualizarEstadoDocumento() {
       aplicarMascaraCpfCnpj(inpDoc);
     }
   } else {
-    inpDoc.maxLength = 18; // 00.000.000/0000-00
+    inpDoc.maxLength = 18;
     inpDoc.placeholder = '00.000.000/0000-00';
     if (lblDoc) lblDoc.textContent = 'CNPJ';
   }
 
-  // Bloqueia troca de Pessoa Tipo enquanto houver CPF/CNPJ preenchido
   selPessoa.disabled = digitos.length > 0;
 }
 
@@ -166,7 +174,6 @@ function aplicarModoCadastroIncompleto() {
   }
 }
 
-/* Máscaras numéricas estritas */
 const apenasDigitos = (valor, limite) => {
   const s = String(valor || '').replace(/\D/g, '');
   return typeof limite === 'number' ? s.slice(0, limite) : s;
@@ -224,7 +231,6 @@ function aplicarMascaraCelular(input) {
   }
 }
 
-/* Validadores de CPF, CNPJ e E-mail */
 function validarCpf(cpf) {
   const d = apenasDigitos(cpf, 11);
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
@@ -285,7 +291,6 @@ async function editarCadastroDuplicado() {
   await carregarCadastroPorCodigo(cod);
 }
 
-/* Consulta automática CEP e CNPJ */
 async function buscarCepAutomatico(cepInformado = null) {
   const inpCep = document.getElementById('forcep');
   const cep = apenasDigitos(cepInformado ?? inpCep?.value ?? '', 8);
@@ -293,6 +298,7 @@ async function buscarCepAutomatico(cepInformado = null) {
 
   try {
     const resp = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    if (!resp.ok) return;
     const data = await resp.json();
     if (!data || data.erro) return;
 
@@ -307,9 +313,7 @@ async function buscarCepAutomatico(cepInformado = null) {
     if (elCidade && data.localidade) elCidade.value = String(data.localidade).toUpperCase().slice(0, 60);
     if (elUf && data.uf) elUf.value = String(data.uf).toUpperCase().slice(0, 2);
     if (elIbge && data.ibge) elIbge.value = apenasDigitos(data.ibge, 7);
-  } catch (_) {
-    // Falha silenciosa de rede para não interromper digitação manual
-  }
+  } catch (_) {}
 }
 
 async function verificarDocumentoEBuscarDados() {
@@ -322,7 +326,6 @@ async function verificarDocumentoEBuscarDados() {
     return;
   }
 
-  // Ajusta automaticamente Pessoa Tipo quando digitado documento válido
   if (doc.length === 11 && selPessoa && selPessoa.value !== 'F') {
     selPessoa.value = 'F';
     aoMudarPessoaTipo();
@@ -331,12 +334,11 @@ async function verificarDocumentoEBuscarDados() {
     aoMudarPessoaTipo();
   }
 
-  // 1. Verifica duplicidade no banco
   try {
     const params = new URLSearchParams({ documento: doc });
     if (forcodigoAtual > 0) params.set('ignorar_codigo', String(forcodigoAtual));
     const respDup = await fetch(`/api/clientes/verificar-documento?${params.toString()}`);
-    const dataDup = await respDup.json();
+    const dataDup = await respDup.json().catch(() => ({}));
     if (respDup.ok && dataDup.duplicado && dataDup.cadastro) {
       mostrarAlertaDuplicado(
         `CPF/CNPJ já cadastrado no registro #${dataDup.cadastro.forcodigo} (${dataDup.cadastro.fornome || ''}).`,
@@ -348,7 +350,6 @@ async function verificarDocumentoEBuscarDados() {
     }
   } catch (_) {}
 
-  // 2. Se for CNPJ de 14 dígitos válido e novo cadastro, consulta dados da empresa
   if (doc.length === 14 && validarCnpj(doc) && forcodigoAtual === 0) {
     try {
       const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${doc}`);
@@ -455,7 +456,7 @@ async function carregarCadastros() {
   try {
     const url = busca ? `/api/clientes?busca=${encodeURIComponent(busca)}` : '/api/clientes';
     const resp = await fetch(url);
-    const data = await resp.json();
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     cadastrosLista = (resp.ok && data.status === 'sucesso') ? (data.clientes || []) : [];
     renderizarListaCadastros();
   } catch (_) {
@@ -491,24 +492,25 @@ function renderizarListaCadastros() {
     const cidade = String(c.forcidade || '').trim();
     const uf = String(c.forestado || '').trim();
     const fone = String(c.forcelular || c.forfone || '').trim();
+    const local = [cnpj, cidade && uf ? `${cidade}/${uf}` : cidade].filter(Boolean).join(' • ');
 
     return `
       <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 mb-0.5">
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amplaDark text-white">#${cod}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-amplaOrange">${mapaTipo[tip] || 'Cliente'}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amplaDark text-white">#${escHtmlCliente(cod)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-amplaOrange">${escHtmlCliente(mapaTipo[tip] || 'Cliente')}</span>
           </div>
-          <p class="text-xs font-bold text-slate-800 truncate">${String(c.fornome || '').trim()}</p>
-          <p class="text-[11px] text-slate-500 truncate">${[cnpj, cidade && uf ? `${cidade}/${uf}` : cidade].filter(Boolean).join(' • ')}</p>
-          ${fone ? `<p class="text-[11px] text-slate-400">${fone}</p>` : ''}
+          <p class="text-xs font-bold text-slate-800 truncate">${escHtmlCliente(String(c.fornome || '').trim())}</p>
+          <p class="text-[11px] text-slate-500 truncate">${escHtmlCliente(local)}</p>
+          ${fone ? `<p class="text-[11px] text-slate-400">${escHtmlCliente(fone)}</p>` : ''}
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="editarCadastroPorIndice(${idx})"
             class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amplaOrange text-xs font-bold text-slate-700">
             Editar
           </button>
-          <button type="button" onclick="excluirCadastro(${cod})"
+          <button type="button" onclick="excluirCadastro(${Number(cod)})"
             class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
             ✕
           </button>
@@ -520,8 +522,8 @@ function renderizarListaCadastros() {
 
 async function carregarCadastroPorCodigo(codigo) {
   try {
-    const resp = await fetch(`/api/clientes/${codigo}`);
-    const data = await resp.json();
+    const resp = await fetch(`/api/clientes/${encodeURIComponent(codigo)}`);
+    const data = resp.ok ? await resp.json().catch(() => ({})) : {};
     const cli = (resp.ok && data.status === 'sucesso' && data.cliente) ? data.cliente : null;
     if (!cli) return;
 
@@ -676,7 +678,7 @@ async function salvarCadastro(event) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await resp.json();
+    const data = await resp.json().catch(() => ({}));
 
     if (resp.status === 409 && data.status === 'duplicado') {
       mostrarAlertaDuplicado(data.mensagem, data.forcodigo_existente);
@@ -700,8 +702,8 @@ async function salvarCadastro(event) {
 async function excluirCadastro(forcodigo) {
   if (!confirm(`Deseja excluir o cadastro #${forcodigo}?`)) return;
   try {
-    const resp = await fetch(`/api/clientes/${forcodigo}`, { method: 'DELETE' });
-    const data = await resp.json();
+    const resp = await fetch(`/api/clientes/${encodeURIComponent(forcodigo)}`, { method: 'DELETE' });
+    const data = await resp.json().catch(() => ({}));
     if (!resp.ok || data.status !== 'sucesso') {
       exibirToast(data.mensagem || 'Erro ao excluir cadastro.', 'erro');
       return;
@@ -715,7 +717,9 @@ async function excluirCadastro(forcodigo) {
 
 function exibirToast(msg, tipo) {
   const toast = document.getElementById('toastFeedback');
-  document.getElementById('toastTexto').textContent = msg;
+  const txt = document.getElementById('toastTexto');
+  if (!toast || !txt) return;
+  txt.textContent = msg;
   toast.classList.remove('hidden', 'bg-emerald-600', 'bg-rose-600', 'bg-amplaDark');
   toast.classList.add(tipo === 'sucesso' ? 'bg-emerald-600' : (tipo === 'erro' ? 'bg-rose-600' : 'bg-amplaDark'));
   clearTimeout(timerToast);
