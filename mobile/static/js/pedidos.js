@@ -582,12 +582,14 @@ async function carregarUsuarios() {
     const resp = await fetch("/api/usuarios");
     const data = await resp.json();
     const lista = data.usuarios || data.dados || [];
+    const logadoId = data.usuario_logado_id != null ? String(data.usuario_logado_id) : "";
     if (data.status === "sucesso" && Array.isArray(lista) && lista.length) {
       sel.innerHTML = lista
         .map((u) => {
-          const cod = pegarCampo(u, ["USUCODIGO", "codigo", "id"], "1");
+          const cod = String(pegarCampo(u, ["USUCODIGO", "codigo", "id"], "1"));
           const nome = pegarCampo(u, ["USUNOME", "nome"], "USUÁRIO");
-          return `<option value="${cod}">${cod} - ${nome}</option>`;
+          const selected = logadoId && cod === logadoId ? "selected" : "";
+          return `<option value="${cod}" ${selected}>${cod} - ${nome}</option>`;
         })
         .join("");
     } else {

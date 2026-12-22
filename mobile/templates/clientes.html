@@ -162,9 +162,14 @@
           </div>
         </div>
 
+        <div id="alertaDuplicado" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 flex items-center justify-between gap-2">
+          <span id="textoAlertaDuplicado"></span>
+          <button type="button" onclick="editarCadastroDuplicado()" class="font-bold underline shrink-0">Abrir cadastro</button>
+        </div>
+
         <div>
           <label for="fornome" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">Nome / Razão Social *</label>
-          <input id="fornome" type="text" maxlength="100" required placeholder="Nome completo ou razão social"
+          <input id="fornome" type="text" maxlength="60" required placeholder="Nome completo ou razão social"
             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
         </div>
 
@@ -241,7 +246,7 @@
 
         <div>
           <label for="foremailsecundario" class="block text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 mb-1">E-mail Secundário</label>
-          <input id="foremailsecundario" type="email" maxlength="100" placeholder="financeiro@empresa.com (opcional)"
+          <input id="for_email_secundario" type="email" maxlength="100" placeholder="financeiro@empresa.com (opcional)"
             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amplaOrange focus:bg-white" />
         </div>
 

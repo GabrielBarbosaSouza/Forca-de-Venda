@@ -1,10 +1,13 @@
 import os
+import threading
 from pathlib import Path
 import firebird.driver as fb
 from firebird.driver import driver_config
 from dotenv import load_dotenv
 
 RAIZ_PROJETO = Path(__file__).resolve().parent
+_DRIVER_LOCK = threading.Lock()
+_DRIVER_INICIALIZADO = False
 
 
 def _carregar_env_ativo():
@@ -18,9 +21,6 @@ def _carregar_env_ativo():
         load_dotenv(override=False)
 
 
-_carregar_env_ativo()
-
-
 def _exigir_variavel(nome, *alternativas):
     for chave in (nome, *alternativas):
         valor = os.getenv(chave)
@@ -32,15 +32,24 @@ def _exigir_variavel(nome, *alternativas):
     )
 
 
-def obter_configuracao_banco():
-    """Lê e retorna a configuração atual do banco Firebird a partir do ambiente."""
-    _carregar_env_ativo()
+def _garantir_driver_configurado():
+    global _DRIVER_INICIALIZADO
+    if _DRIVER_INICIALIZADO:
+        return
+    with _DRIVER_LOCK:
+        if _DRIVER_INICIALIZADO:
+            return
+        caminho_biblioteca_cliente = (
+            os.getenv("FB_CLIENT_LIBRARY") or r"C:\Firebird3\x64\fbclient.dll"
+        ).strip()
+        if caminho_biblioteca_cliente:
+            driver_config.fb_client_library.set_value(caminho_biblioteca_cliente)
+        _DRIVER_INICIALIZADO = True
 
-    caminho_biblioteca_cliente = (
-        os.getenv("FB_CLIENT_LIBRARY") or r"C:\Firebird3\x64\fbclient.dll"
-    ).strip()
-    if caminho_biblioteca_cliente:
-        driver_config.fb_client_library.set_value(caminho_biblioteca_cliente)
+
+def obter_configuracao_banco():
+    _carregar_env_ativo()
+    _garantir_driver_configurado()
 
     servidor = _exigir_variavel("FB_SERVIDOR", "FB_HOST")
     caminho_banco = _exigir_variavel("FB_CAMINHO_BANCO", "CAMINHO_BANCO_FIREBIRD")
@@ -69,12 +78,7 @@ def obter_configuracao_banco():
     }
 
 
-# Mantém compatibilidade com importações existentes (ex: app.py)
-configuracao_banco = obter_configuracao_banco()
-
-
 def obter_conexao():
-    """Abre e retorna uma conexão ativa com o banco Firebird no servidor."""
     cfg = obter_configuracao_banco()
     endereco_banco = f"{cfg['servidor']}/{cfg['porta']}:{cfg['caminho_banco']}"
     return fb.connect(
@@ -86,7 +90,6 @@ def obter_conexao():
 
 
 def converter_linhas_em_dicionarios(cursor):
-    """Converte o resultado de um SELECT em uma lista de dicionários com chaves em minúsculo."""
     nomes_colunas = [coluna[0].lower() for coluna in cursor.description]
     registros = cursor.fetchall()
     return [dict(zip(nomes_colunas, linha)) for linha in registros]

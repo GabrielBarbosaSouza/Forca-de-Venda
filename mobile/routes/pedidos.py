@@ -1,5 +1,5 @@
 from datetime import date
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from database import obter_conexao, converter_linhas_em_dicionarios
 from .auth import login_obrigatorio
 
@@ -79,6 +79,7 @@ def listar_grupos():
 @pedidos_bp.route("/api/usuarios", methods=["GET"])
 @login_obrigatorio
 def listar_usuarios():
+    usuario_logado_id = session.get("usuario_id")
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
@@ -87,12 +88,20 @@ def listar_usuarios():
                     SELECT USUCODIGO, USUNOME
                     FROM USUARIO
                     WHERE USUATIVO = 'A'
-                      AND UPPER(TRIM(COALESCE(USUNOME, ''))) <> 'MASTER'
+                      AND (
+                          UPPER(TRIM(COALESCE(USUNOME, ''))) <> 'MASTER'
+                          OR USUCODIGO = ?
+                      )
                     ORDER BY USUNOME
-                    """
+                    """,
+                    [usuario_logado_id or -1],
                 )
                 usuarios = converter_linhas_em_dicionarios(cursor)
-                return jsonify({"status": "sucesso", "usuarios": usuarios})
+                return jsonify({
+                    "status": "sucesso",
+                    "usuarios": usuarios,
+                    "usuario_logado_id": usuario_logado_id,
+                })
     except Exception as erro:
         return jsonify({"status": "erro", "mensagem": str(erro)}), 500
 
@@ -212,7 +221,8 @@ def obter_pedido(chave_pedido):
                         ITEMDESCRICAO,
                         ITEMQUANTIA,
                         ITEMVALORUNIT,
-                        ITEMVALOR
+                        ITEMVALOR,
+                        ITEMCFOP
                     FROM MOVITEM
                     WHERE ITEMCHAVE = ?
                     ORDER BY ITEMSEQUENCIAL
@@ -239,7 +249,8 @@ def salvar_pedido():
         codigo_cliente = int(dados.get("codigo_cliente") or 0)
         chave_pedido = int(dados.get("chave_pedido") or 0)
         codigo_empresa = int(dados.get("codigo_empresa") or 1)
-        codigo_usuario = int(dados.get("codigo_usuario") or 1)
+        usuario_sessao = int(session.get("usuario_id") or 1)
+        codigo_usuario = int(dados.get("codigo_usuario") or usuario_sessao)
     except (TypeError, ValueError):
         return jsonify({
             "status": "erro",
@@ -260,7 +271,7 @@ def salvar_pedido():
     if codigo_cliente <= 0:
         return jsonify({
             "status": "erro",
-            "mensagem": "Selecione um cliente válido (FORCODIGO).",
+            "mensagem": "Selecione um cliente válido.",
         }), 400
 
     if not itens_pedido:
@@ -298,7 +309,6 @@ def salvar_pedido():
     acrescimo_valor = round(max(0.0, _numero_ou_zero(dados.get("movacrescimo"))), 2)
     acrescimo_pc = round(max(0.0, _numero_ou_zero(dados.get("mov_pc_acrescimo"))), 2)
 
-    # Cálculo vice-versa quando um lado vier zerado e o outro informado
     if desconto_valor == 0 and desconto_pc > 0 and valor_bruto_pedido > 0:
         desconto_valor = round(valor_bruto_pedido * (desconto_pc / 100.0), 2)
     elif desconto_pc == 0 and desconto_valor > 0 and valor_bruto_pedido > 0:
@@ -322,18 +332,21 @@ def salvar_pedido():
             with conexao.cursor() as cursor:
                 cursor.execute(
                     """
-                    SELECT FIRST 1 CFOPCODIGO
+                    SELECT FIRST 1 CFOPSEQUENCIAL, CFOPCODIGO
                     FROM CFOP
                     WHERE COALESCE(CFOP_SITUACAO, 'A') = 'A'
                       AND TRIM(CAST(CFOPCODIGO AS VARCHAR(20))) = ?
                     """,
                     [movcfop],
                 )
-                if not cursor.fetchone():
+                linha_cfop = cursor.fetchone()
+                if not linha_cfop:
                     return jsonify({
                         "status": "erro",
                         "mensagem": f"CFOP {movcfop} não encontrado ou inativo.",
                     }), 400
+
+                cfop_sequencial = linha_cfop[0]
 
                 cursor.execute(
                     "SELECT FIRST 1 FORCODIGO FROM CPAFOR WHERE FORCODIGO = ?",
@@ -402,7 +415,7 @@ def salvar_pedido():
                         [chave_pedido],
                     )
                 else:
-                    cursor.execute("SELECT COALESCE(MAX(MOVCHAVE), 0) + 1 FROM MOVDOC")
+                    cursor.execute("SELECT GEN_ID(GEN_MOVDOC_ID, 1) FROM RDB$DATABASE")
                     chave_pedido = int(cursor.fetchone()[0])
 
                     cursor.execute(
@@ -438,8 +451,9 @@ def salvar_pedido():
                         """
                         INSERT INTO MOVITEM (
                             ITEMCHAVE, ITEMPRODUTO, ITEMSEQUENCIAL, ITEMDESCRICAO,
-                            ITEMQUANTIA, ITEMVALORUNIT, ITEMVALOR, ITEMEMPRESA, ITEMUSUARIO
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ITEMQUANTIA, ITEMVALORUNIT, ITEMVALOR, ITEMCFOP,
+                            ITEMEMPRESA, ITEMUSUARIO
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         [
                             chave_pedido,
@@ -449,6 +463,7 @@ def salvar_pedido():
                             item["quantidade"],
                             item["valor_unitario"],
                             item["valor_item"],
+                            cfop_sequencial,
                             codigo_empresa,
                             codigo_usuario,
                         ],
