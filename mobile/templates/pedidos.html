@@ -35,7 +35,7 @@
     .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
   </style>
 </head>
-<body class="bg-amplaBg min-h-screen flex flex-col font-sans text-slate-800 antialiased">
+<body data-ia-modulo="Pedidos" class="bg-amplaBg min-h-screen flex flex-col font-sans text-slate-800 antialiased">
 
   <!-- Drawer Lateral -->
   <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px]"></div>
@@ -68,6 +68,11 @@
       <div class="p-3.5">
         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Módulos</p>
         <nav class="space-y-1.5">
+          <a href="/orcamentos"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold transition">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Orçamento</span>
+          </a>
           <a href="/pedidos"
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border-l-4 border-amplaOrange text-white text-xs font-bold">
             <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
@@ -133,6 +138,9 @@
         </a>
         <a href="/pedidos" class="px-3.5 py-1.5 rounded-xl bg-amplaOrange text-white text-xs font-bold shadow-sm">
           Pedido de Venda
+        </a>
+        <a href="/orcamentos" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">
+          Orçamento
         </a>
       </nav>
 
@@ -227,7 +235,6 @@
             </div>
           </div>
 
-          <!-- Desconto e Acréscimo (Vice-Versa: R$ <-> %) -->
           <div class="pt-2.5 border-t border-slate-100 space-y-2 text-xs">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
@@ -257,7 +264,6 @@
             </div>
           </div>
 
-          <!-- Múltiplas Formas de Pagamento -->
           <div class="pt-2.5 border-t border-slate-100 space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -521,5 +527,7 @@
   </div>
 
   <script src="{{ url_for('static', filename='js/pedidos.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ia_widget.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ia_integracao.js') }}"></script>
 </body>
 </html>

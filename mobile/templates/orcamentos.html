@@ -22,7 +22,7 @@
     };
   </script>
 </head>
-<body class="bg-amplaBg min-h-screen flex flex-col text-slate-800 antialiased">
+<body data-ia-modulo="Orçamentos" class="bg-amplaBg min-h-screen flex flex-col text-slate-800 antialiased">
 
   <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/50"></div>
   <aside id="drawerMenu" class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-amplaDark text-white flex flex-col justify-between transform -translate-x-full transition-transform duration-200 shadow-2xl">
@@ -84,6 +84,10 @@
       </nav>
       <div class="flex items-center gap-1.5">
         <span id="badgeStatusOrc" class="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">Novo Orçamento</span>
+        <a id="btnPdfOrcamento" href="#" target="_blank" rel="noopener" aria-disabled="true"
+          class="pointer-events-none opacity-50 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">
+          PDF
+        </a>
         <button type="button" onclick="novoOrcamento()" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-xs font-bold">Incluir</button>
         <button type="button" onclick="abrirModalOrcamentos()" class="px-3 py-2 rounded-xl bg-amplaDarker hover:bg-white/10 text-xs font-bold">Pesquisar</button>
       </div>
@@ -199,5 +203,7 @@
   </div>
 
   <script src="{{ url_for('static', filename='js/orcamentos.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ia_widget.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ia_integracao.js') }}"></script>
 </body>
 </html>
