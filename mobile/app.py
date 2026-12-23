@@ -7,12 +7,22 @@ from routes import registrar_rotas
 
 RAIZ_PROJETO = Path(__file__).resolve().parent
 
-env_atual = Path(os.getcwd()) / ".env"
-env_raiz = RAIZ_PROJETO / ".env"
-if env_atual.exists():
-    load_dotenv(dotenv_path=env_atual, override=False)
-elif env_raiz.exists():
-    load_dotenv(dotenv_path=env_raiz, override=False)
+
+def carregar_env_aplicacao(override: bool = False) -> Path | None:
+    """Carrega o .env do diretório atual (cliente/NSSM) ou da raiz do projeto."""
+    env_atual = Path(os.getcwd()) / ".env"
+    env_raiz = RAIZ_PROJETO / ".env"
+    if env_atual.exists():
+        load_dotenv(dotenv_path=env_atual, override=override)
+        return env_atual
+    if env_raiz.exists():
+        load_dotenv(dotenv_path=env_raiz, override=override)
+        return env_raiz
+    load_dotenv(override=override)
+    return None
+
+
+carregar_env_aplicacao(override=False)
 
 aplicacao = Flask(__name__)
 
@@ -56,7 +66,16 @@ def injetar_info_base():
     }
 
 
+def _ler_porta_dev() -> int:
+    bruta = (os.getenv("FLASK_PORT") or "5000").strip()
+    try:
+        porta = int(bruta)
+        return porta if 1 <= porta <= 65535 else 5000
+    except ValueError:
+        return 5000
+
+
 if __name__ == "__main__":
-    host_dev = os.getenv("FLASK_HOST", "0.0.0.0").strip() or "0.0.0.0"
-    porta_dev = int(os.getenv("FLASK_PORT", "5000"))
+    host_dev = (os.getenv("FLASK_HOST") or "0.0.0.0").strip() or "0.0.0.0"
+    porta_dev = _ler_porta_dev()
     aplicacao.run(host=host_dev, port=porta_dev, debug=debug_ativo)

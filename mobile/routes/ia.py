@@ -54,7 +54,10 @@ def chat_ia():
         movchave_int = None
 
     resultado = consultar_ia_modulo(modulo, mensagem, contexto)
+    status_ia = resultado.get("status", "erro")
 
+    id_resp = None
+    aviso_log = None
     try:
         with obter_conexao() as conexao:
             with conexao.cursor() as cursor:
@@ -67,31 +70,36 @@ def chat_ia():
                     mensagem=mensagem[:4000],
                     confirmado="N",
                 )
-                id_resp = _registrar_conversa(
-                    cursor,
-                    movchave=movchave_int,
-                    modulo=modulo,
-                    usucodigo=usuario_id,
-                    papel="ASSISTANT",
-                    mensagem=resultado["resposta"][:4000],
-                    acao_json=resultado.get("acao"),
-                    confirmado="N",
-                )
+                if status_ia == "ok":
+                    id_resp = _registrar_conversa(
+                        cursor,
+                        movchave=movchave_int,
+                        modulo=modulo,
+                        usucodigo=usuario_id,
+                        papel="ASSISTANT",
+                        mensagem=resultado["resposta"][:4000],
+                        acao_json=resultado.get("acao"),
+                        confirmado="N",
+                    )
             conexao.commit()
     except Exception as erro:
-        return jsonify({
-            "status": "parcial",
-            "resposta": resultado["resposta"],
-            "acao": resultado.get("acao"),
-            "aviso_log": f"Falha ao gravar histórico em FV_CONVERSA_IA: {erro}",
-        })
+        aviso_log = f"Falha ao gravar histórico em FV_CONVERSA_IA: {erro}"
 
-    return jsonify({
-        "status": resultado["status"],
+    payload = {
+        "status": status_ia,
         "id_conversa": id_resp,
         "resposta": resultado["resposta"],
         "acao": resultado.get("acao"),
-    })
+        "modelo": resultado.get("modelo"),
+    }
+    if aviso_log:
+        payload["aviso_log"] = aviso_log
+
+    if status_ia == "indisponivel":
+        return jsonify(payload), 503
+    if status_ia == "erro":
+        return jsonify(payload), 502
+    return jsonify(payload)
 
 
 @ia_bp.route("/api/ia/confirmar", methods=["POST"])

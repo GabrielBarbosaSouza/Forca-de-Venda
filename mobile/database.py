@@ -6,19 +6,28 @@ from firebird.driver import driver_config
 from dotenv import load_dotenv
 
 RAIZ_PROJETO = Path(__file__).resolve().parent
+_ENV_LOCK = threading.Lock()
+_ENV_CARREGADO = False
 _DRIVER_LOCK = threading.Lock()
 _DRIVER_INICIALIZADO = False
 
 
 def _carregar_env_ativo():
-    env_atual = Path(os.getcwd()) / ".env"
-    env_raiz = RAIZ_PROJETO / ".env"
-    if env_atual.exists():
-        load_dotenv(dotenv_path=env_atual, override=False)
-    elif env_raiz.exists():
-        load_dotenv(dotenv_path=env_raiz, override=False)
-    else:
-        load_dotenv(override=False)
+    global _ENV_CARREGADO
+    if _ENV_CARREGADO:
+        return
+    with _ENV_LOCK:
+        if _ENV_CARREGADO:
+            return
+        env_atual = Path(os.getcwd()) / ".env"
+        env_raiz = RAIZ_PROJETO / ".env"
+        if env_atual.exists():
+            load_dotenv(dotenv_path=env_atual, override=False)
+        elif env_raiz.exists():
+            load_dotenv(dotenv_path=env_raiz, override=False)
+        else:
+            load_dotenv(override=False)
+        _ENV_CARREGADO = True
 
 
 def _exigir_variavel(nome, *alternativas):

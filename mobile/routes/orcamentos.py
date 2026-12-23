@@ -1,5 +1,5 @@
 from datetime import date
-from flask import Blueprint, request, jsonify, session, render_template_string
+from flask import Blueprint, request, jsonify, session, render_template_string, url_for
 from database import obter_conexao, converter_linhas_em_dicionarios
 from services.empresa_service import buscar_dados_empresa
 from .auth import login_obrigatorio
@@ -31,7 +31,7 @@ PDF_TEMPLATE = """
   </div>
   <div class="topo">
     <div class="marca">
-      <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Logo" />
+      <img src="{{ logo_url }}" alt="Logo" />
       <div>
         <strong>{{ empresa.nome }}</strong><br/>
         {% if empresa.cnpj %}CNPJ: {{ empresa.cnpj }}<br/>{% endif %}
@@ -493,6 +493,13 @@ def pdf_orcamento(chave_orcamento):
 
                 empresa = buscar_dados_empresa(cursor, codigo_empresa=codigo_empresa)
 
-        return render_template_string(PDF_TEMPLATE, cab=cab, itens=itens, empresa=empresa)
+        logo_url = url_for("static", filename="img/logo-ampla.png")
+        return render_template_string(
+            PDF_TEMPLATE,
+            cab=cab,
+            itens=itens,
+            empresa=empresa,
+            logo_url=logo_url,
+        )
     except Exception as erro:
         return str(erro), 500

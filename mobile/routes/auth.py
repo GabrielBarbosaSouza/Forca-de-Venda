@@ -25,10 +25,10 @@ _LOCK = threading.Lock()
 
 
 def _caminho_arquivo_bloqueio() -> Path:
-    """Salva o estado de tentativas na pasta do cliente (.env) ou na pasta da aplicação."""
-    base_dir = Path(os.getcwd())
-    if not (base_dir / ".env").exists():
-        base_dir = Path(__file__).resolve().parent.parent
+    """Salva o estado de tentativas na pasta do cliente (.env) ou na raiz da aplicação."""
+    cwd = Path(os.getcwd())
+    raiz_app = Path(__file__).resolve().parent.parent
+    base_dir = cwd if (cwd / ".env").exists() else raiz_app
     return base_dir / ".login_bloqueios.json"
 
 

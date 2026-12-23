@@ -1,10 +1,15 @@
 import json
 import os
 from urllib import request as urlrequest
-from urllib.error import URLError, HTTPError
+from urllib.error import HTTPError, URLError
 
 
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+
+
+def obter_modelo_gemini() -> str:
+    modelo = (os.getenv("GEMINI_MODEL") or "").strip()
+    return modelo or DEFAULT_GEMINI_MODEL
 
 
 def _montar_instrucao_modulo(modulo: str) -> str:
@@ -23,27 +28,28 @@ def _montar_instrucao_modulo(modulo: str) -> str:
         ),
         "PEDIDOS": "Ações permitidas: preparar_pedido. Pedidos usam MOVTIPO='S', MOVTIPO2='P'.",
     }
-    return f"{base} {regras.get(modulo.upper(), '')}"
+    return f"{base} {regras.get((modulo or '').upper(), '')}"
 
 
 def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None) -> dict:
+    modelo = obter_modelo_gemini()
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
         return {
             "status": "indisponivel",
             "resposta": "GEMINI_API_KEY não configurada no ambiente. Preencha os campos manualmente.",
             "acao": None,
-            "modelo": GEMINI_MODEL,
+            "modelo": modelo,
         }
 
     prompt_usuario = json.dumps(
-        {"modulo": modulo.upper(), "mensagem": mensagem, "contexto": contexto or {}},
+        {"modulo": (modulo or "").upper(), "mensagem": mensagem, "contexto": contexto or {}},
         ensure_ascii=False,
     )
 
     endpoint = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={api_key}"
+        f"{modelo}:generateContent"
     )
     corpo = {
         "systemInstruction": {"parts": [{"text": _montar_instrucao_modulo(modulo)}]},
@@ -58,7 +64,10 @@ def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None
     req = urlrequest.Request(
         endpoint,
         data=json.dumps(corpo).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
         method="POST",
     )
 
@@ -76,12 +85,23 @@ def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None
             "status": "ok",
             "resposta": str(parsed.get("resposta") or "Proposta gerada. Revise antes de gravar."),
             "acao": parsed.get("acao"),
-            "modelo": GEMINI_MODEL,
+            "modelo": modelo,
         }
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError) as erro:
+    except HTTPError as erro:
+        if erro.code == 429:
+            msg = "Limite de requisições do plano gratuito atingido (429). Aguarde um pouco e tente novamente."
+        else:
+            msg = f"Não foi possível consultar a IA agora (HTTP {erro.code}). Continue manualmente."
+        return {
+            "status": "erro",
+            "resposta": msg,
+            "acao": None,
+            "modelo": modelo,
+        }
+    except (URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError) as erro:
         return {
             "status": "erro",
             "resposta": f"Não foi possível consultar a IA agora ({erro}). Continue manualmente.",
             "acao": None,
-            "modelo": GEMINI_MODEL,
+            "modelo": modelo,
         }
