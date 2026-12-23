@@ -25,6 +25,13 @@ function escHtmlCliente(v) {
     .replace(/'/g, '&#39;');
 }
 
+function obterCadastrosFiltrados() {
+  return cadastrosLista.filter(c => {
+    if (filtroTipoAtual === 'TODOS') return true;
+    return String(c.fortip || 'C').trim().toUpperCase() === filtroTipoAtual;
+  });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   configurarEventosCampos();
   carregarCadastros();
@@ -133,7 +140,7 @@ function atualizarEstadoDocumento() {
   const digitos = apenasDigitos(inpDoc.value, 14);
 
   if (tipo === 'F') {
-    inpDoc.maxLength = 14;
+    inpDoc.maxLength = 14; // 000.000.000-00
     inpDoc.placeholder = '000.000.000-00';
     if (lblDoc) lblDoc.textContent = 'CPF';
     if (digitos.length > 11) {
@@ -141,7 +148,7 @@ function atualizarEstadoDocumento() {
       aplicarMascaraCpfCnpj(inpDoc);
     }
   } else {
-    inpDoc.maxLength = 18;
+    inpDoc.maxLength = 18; // 00.000.000/0000-00
     inpDoc.placeholder = '00.000.000/0000-00';
     if (lblDoc) lblDoc.textContent = 'CNPJ';
   }
@@ -267,7 +274,7 @@ function validarEmail(email, permitirNp = false) {
   const limpo = String(email || '').trim();
   if (!limpo) return true;
   if (permitirNp && limpo.toLowerCase() === 'np') return true;
-  if (limpo.length > 80) return false;
+  if (limpo.length > 100) return false;
   return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(limpo);
 }
 
@@ -308,8 +315,8 @@ async function buscarCepAutomatico(cepInformado = null) {
     const elUf = document.getElementById('forestado');
     const elIbge = document.getElementById('forcodmunicipio');
 
-    if (elEnd && data.logradouro) elEnd.value = String(data.logradouro).toUpperCase().slice(0, 90);
-    if (elBairro && data.bairro) elBairro.value = String(data.bairro).toUpperCase().slice(0, 40);
+    if (elEnd && data.logradouro) elEnd.value = String(data.logradouro).toUpperCase().slice(0, 100);
+    if (elBairro && data.bairro) elBairro.value = String(data.bairro).toUpperCase().slice(0, 60);
     if (elCidade && data.localidade) elCidade.value = String(data.localidade).toUpperCase().slice(0, 60);
     if (elUf && data.uf) elUf.value = String(data.uf).toUpperCase().slice(0, 2);
     if (elIbge && data.ibge) elIbge.value = apenasDigitos(data.ibge, 7);
@@ -345,9 +352,8 @@ async function verificarDocumentoEBuscarDados() {
         dataDup.cadastro.forcodigo
       );
       return;
-    } else {
-      ocultarAlertaDuplicado();
     }
+    ocultarAlertaDuplicado();
   } catch (_) {}
 
   if (doc.length === 14 && validarCnpj(doc) && forcodigoAtual === 0) {
@@ -371,16 +377,16 @@ async function verificarDocumentoEBuscarDados() {
         elNome.value = String(emp.razao_social).toUpperCase().slice(0, 60);
       }
       if (elFant && (emp.nome_fantasia || emp.razao_social) && !elFant.value.trim()) {
-        elFant.value = String(emp.nome_fantasia || emp.razao_social).toUpperCase().slice(0, 60);
+        elFant.value = String(emp.nome_fantasia || emp.razao_social).toUpperCase().slice(0, 100);
       }
       if (elNum && emp.numero && !elNum.value.trim()) {
-        elNum.value = String(emp.numero).toUpperCase().slice(0, 10);
+        elNum.value = String(emp.numero).toUpperCase().slice(0, 15);
       }
       if (elComp && emp.complemento && !elComp.value.trim()) {
         elComp.value = String(emp.complemento).toUpperCase().slice(0, 60);
       }
       if (elBairro && emp.bairro && !elBairro.value.trim()) {
-        elBairro.value = String(emp.bairro).toUpperCase().slice(0, 40);
+        elBairro.value = String(emp.bairro).toUpperCase().slice(0, 60);
       }
       if (elCidade && emp.municipio && !elCidade.value.trim()) {
         elCidade.value = String(emp.municipio).toUpperCase().slice(0, 60);
@@ -465,10 +471,7 @@ async function carregarCadastros() {
 }
 
 function renderizarListaCadastros() {
-  const filtrados = cadastrosLista.filter(c => {
-    if (filtroTipoAtual === 'TODOS') return true;
-    return String(c.fortip || 'C').trim().toUpperCase() === filtroTipoAtual;
-  });
+  const filtrados = obterCadastrosFiltrados();
 
   const lblTotal = document.getElementById('lblTotalRegistros');
   if (lblTotal) {
@@ -541,7 +544,7 @@ async function carregarCadastroPorCodigo(codigo) {
 
     document.getElementById('forestado').value = String(cli.forestado || 'SP').trim().toUpperCase();
     document.getElementById('fornome').value = String(cli.fornome || '').trim().toUpperCase().slice(0, 60);
-    document.getElementById('forfantasia').value = String(cli.forfantasia || '').trim().toUpperCase().slice(0, 60);
+    document.getElementById('forfantasia').value = String(cli.forfantasia || '').trim().toUpperCase().slice(0, 100);
     document.getElementById('forcontribuinteicms').value = String(cli.forcontribuinteicms || 'N').trim().toUpperCase();
     document.getElementById('fortip').value = String(cli.fortip || 'C').trim().toUpperCase();
 
@@ -591,11 +594,7 @@ async function carregarCadastroPorCodigo(codigo) {
 }
 
 async function editarCadastroPorIndice(idx) {
-  const filtrados = cadastrosLista.filter(c => {
-    if (filtroTipoAtual === 'TODOS') return true;
-    return String(c.fortip || 'C').trim().toUpperCase() === filtroTipoAtual;
-  });
-  const item = filtrados[idx];
+  const item = obterCadastrosFiltrados()[idx];
   if (!item) return;
   await carregarCadastroPorCodigo(item.forcodigo);
 }
@@ -608,9 +607,9 @@ async function salvarCadastro(event) {
   const tipoPessoa = document.getElementById('forfisjuridica')?.value || 'F';
   const docLimpo = apenasDigitos(document.getElementById('forcnpj')?.value || '', 14);
   const fornome = String(document.getElementById('fornome')?.value || '').trim().toUpperCase().slice(0, 60);
-  const forfantasia = String(document.getElementById('forfantasia')?.value || '').trim().toUpperCase().slice(0, 60);
-  const emailPrincipal = semEmail ? 'np' : String(document.getElementById('foremail')?.value || '').trim().slice(0, 80);
-  const emailSecundario = String(document.getElementById('for_email_secundario')?.value || '').trim().slice(0, 80);
+  const forfantasia = String(document.getElementById('forfantasia')?.value || '').trim().toUpperCase().slice(0, 100);
+  const emailPrincipal = semEmail ? 'np' : String(document.getElementById('foremail')?.value || '').trim().slice(0, 100);
+  const emailSecundario = String(document.getElementById('for_email_secundario')?.value || '').trim().slice(0, 100);
 
   if (!fornome) {
     exibirToast('Informe o Nome / Razão Social.', 'erro');
