@@ -7,6 +7,7 @@ let estadoOrc = {
   _produtosFiltrados: [],
   grupoAtivo: "TODOS"
 };
+window.estadoOrc = estadoOrc;
 
 function escHtml(v) {
   return String(v ?? "")
@@ -129,6 +130,7 @@ function selecionarGrupo(chave) {
 function renderizarProdutos() {
   const el = document.getElementById("listaProdutos");
   if (!el) return;
+  const bloqueado = estadoOrc.status !== "O";
   const termo = (document.getElementById("inpBuscaProduto")?.value || "").trim().toUpperCase();
   const lista = estadoOrc.produtos.filter((p) => !termo || String(p.prddescricao || "").toUpperCase().includes(termo) || String(p.prdcodigo || "").toUpperCase().includes(termo));
   estadoOrc._produtosFiltrados = lista;
@@ -140,7 +142,8 @@ function renderizarProdutos() {
       </div>
       <div class="flex items-center justify-between">
         <span class="text-sm font-bold text-amplaDark">${fmtMoeda(p.prdprecovenda)}</span>
-        <button type="button" onclick="adicionarItemPorIdx(${idx})" class="px-3 py-1.5 rounded-xl bg-amplaOrange text-white text-xs font-bold">+ Adicionar</button>
+        <button type="button" onclick="adicionarItemPorIdx(${idx})" ${bloqueado ? "disabled" : ""}
+          class="px-3 py-1.5 rounded-xl bg-amplaOrange text-white text-xs font-bold disabled:opacity-50">+ Adicionar</button>
       </div>
     </div>
   `).join("");
@@ -300,6 +303,7 @@ async function abrirOrcamento(chave) {
     document.getElementById("badgeStatusOrc").textContent =
       o.movcancelada === "S" ? "Cancelado" : (estadoOrc.status === "P" ? "Convertido em Pedido" : `Orçamento #${o.movchave}`);
     atualizarLinkPdfOrcamento();
+    renderizarProdutos();
     renderizarItens();
     fecharModalOrcamentos();
   } catch {
@@ -318,6 +322,7 @@ function novoOrcamento() {
   if (lblSub) lblSub.textContent = "";
   document.getElementById("badgeStatusOrc").textContent = "Novo Orçamento";
   atualizarLinkPdfOrcamento();
+  renderizarProdutos();
   renderizarItens();
 }
 
@@ -356,6 +361,7 @@ async function converterEmPedido() {
     if (!r.ok || d.status !== "sucesso") return toast(d.mensagem || "Erro ao converter.", "erro");
     estadoOrc.status = "P";
     document.getElementById("badgeStatusOrc").textContent = `Convertido em Pedido #${d.chave_pedido}`;
+    renderizarProdutos();
     renderizarItens();
     toast(d.mensagem, "sucesso");
   } catch {
@@ -371,6 +377,7 @@ async function cancelarOrcamento() {
     if (!r.ok || d.status !== "sucesso") return toast(d.mensagem || "Erro ao cancelar.", "erro");
     estadoOrc.status = "C";
     document.getElementById("badgeStatusOrc").textContent = "Cancelado";
+    renderizarProdutos();
     renderizarItens();
     toast(d.mensagem, "sucesso");
   } catch {

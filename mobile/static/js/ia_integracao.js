@@ -2,7 +2,12 @@
   function aplicarAcaoPadrao(modulo, acao) {
     if (!acao || typeof acao !== "object") return;
 
-    const chave = acao.movchave || acao.chave_orcamento || acao.chave_pedido || acao.chave || null;
+    const chave =
+      acao.movchave ||
+      acao.chave_orcamento ||
+      acao.chave_pedido ||
+      acao.chave ||
+      null;
     const forcodigo = acao.forcodigo || acao.codigo_cliente || null;
 
     if (modulo === "Clientes") {
