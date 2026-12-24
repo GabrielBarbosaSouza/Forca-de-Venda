@@ -164,6 +164,7 @@ def confirmar_acao_ia():
             conexao.commit()
         return jsonify({
             "status": "sucesso",
+            "modo": "apenas_tela",
             "id_conversa": id_conf,
             "acao_registrada": tipo_acao,
             "payload": acao.get("payload") or {},

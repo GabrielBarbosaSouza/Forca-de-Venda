@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from urllib import request as urlrequest
 from urllib.error import HTTPError, URLError
 
@@ -8,6 +9,11 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+MENSAGEM_FORA_ESCOPO = (
+    "Fui programada apenas para responder e auxiliar sobre o sistema Força de Venda "
+    "(clientes/fornecedores, orçamentos, pedidos de venda e operação)."
+)
+
 ACOES_PERMITIDAS = {
     "CLIENTES": {"buscar_cliente", "preparar_cliente"},
     "ORCAMENTOS": {"preparar_orcamento", "preparar_conversao_pedido"},
@@ -20,6 +26,17 @@ ACOES_PERMITIDAS = {
         "preparar_pedido",
     },
 }
+
+PADROES_FORA_ESCOPO = (
+    r"\bquem\s+descobriu\b",
+    r"\bcapital\s+d[oa]\b",
+    r"\bpresidente\s+d[oa]\b",
+    r"\breceita\s+de\b",
+    r"\bpiada\b",
+    r"\bfilme\b|\bs[eé]rie\b|\bm[uú]sica\b|\bjogo\b",
+    r"\bhor[oó]scopo\b|\bsigno\b",
+    r"\bquanto\s+[eé]\s+\d+\s*[\+\-\*\/]\s*\d+",
+)
 
 
 def obter_modelo_gemini() -> str:
@@ -53,10 +70,31 @@ def _ler_timeout() -> int:
         return 30
 
 
+def _mensagem_fora_de_escopo(mensagem: str) -> bool:
+    texto = (mensagem or "").strip().lower()
+    if not texto:
+        return False
+    termos_sistema = (
+        "cliente", "fornecedor", "cadastro", "cpf", "cnpj",
+        "orçamento", "orcamento", "pedido", "venda", "item", "produto",
+        "estoque", "cfop", "movtipo", "firebird", "banco", "base",
+        "tabela", "nota", "nf-e", "nfe", "login", "usuário", "usuario",
+        "sistema", "ampla", "sisampla", "conversa", "ação", "acao",
+    )
+    if any(t in texto for t in termos_sistema):
+        return False
+    return any(re.search(padrao, texto) for padrao in PADROES_FORA_ESCOPO)
+
+
 def _montar_instrucao_modulo(modulo: str) -> str:
     mod = (modulo or "AMPLA_IA").upper()
     base = (
-        "Você é um assistente integrado ao sistema Força de Venda (Ampla Tecnologia / SisAmpla). "
+        "Você é um assistente integrado EXCLUSIVAMENTE ao sistema Força de Venda (Ampla Tecnologia / SisAmpla). "
+        "REGRA OBRIGATÓRIA DE ESCOPO: Responda APENAS sobre o sistema Força de Venda, clientes/fornecedores, "
+        "orçamentos, pedidos de venda, regras fiscais/operacionais do módulo e o próprio assistente. "
+        "Se o usuário fizer qualquer pergunta fora do sistema (história, atualidades, ciência, entretenimento, "
+        "matemática solta, vida pessoal, código genérico não ligado ao sistema), NÃO responda o conteúdo e "
+        f'retorne EXATAMENTE: {{"resposta": "{MENSAGEM_FORA_ESCOPO}", "acao": null}}. '
         "Nunca acesse banco diretamente; apenas proponha uma ação estruturada quando o usuário pedir "
         "para criar ou alterar dados. Nunca peça ou repita senhas, tokens ou chaves. "
         "Responda SEMPRE em JSON válido no formato: "
@@ -134,7 +172,7 @@ def _chamar_gemini(modelo: str, api_key: str, modulo: str, mensagem: str, contex
         "systemInstruction": {"parts": [{"text": _montar_instrucao_modulo(modulo)}]},
         "contents": [{"role": "user", "parts": [{"text": prompt_usuario}]}],
         "generationConfig": {
-            "temperature": 0.2,
+            "temperature": 0.1,
             "maxOutputTokens": 1400,
             "responseMimeType": "application/json",
         },
@@ -156,6 +194,15 @@ def _chamar_gemini(modelo: str, api_key: str, modulo: str, mensagem: str, contex
 
 def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None) -> dict:
     modelo_configurado = obter_modelo_gemini()
+
+    if _mensagem_fora_de_escopo(mensagem):
+        return {
+            "status": "ok",
+            "resposta": MENSAGEM_FORA_ESCOPO,
+            "acao": None,
+            "modelo": modelo_configurado,
+        }
+
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
         return {

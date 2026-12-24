@@ -11,6 +11,13 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
   const existente = document.getElementById("widgetIAContainer");
   if (existente) existente.remove();
 
+  const placeholders = {
+    CLIENTES: "Ex.: buscar cliente TESTEEE ou preparar cadastro...",
+    ORCAMENTOS: "Ex.: orçamento para Maria, 3 itens...",
+    PEDIDOS: "Ex.: pedido para cliente 12, 2 itens..."
+  };
+  const placeholder = placeholders[String(modulo || "").toUpperCase()] || "Ex.: orçamento para Maria, 3 itens...";
+
   const wrapper = document.createElement("div");
   wrapper.id = "widgetIAContainer";
   wrapper.className = "fixed bottom-4 left-4 z-40";
@@ -23,7 +30,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
       class="hidden mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden text-xs">
       <div class="bg-amplaDark text-white px-3.5 py-2.5 flex justify-between items-center">
         <span class="font-bold">Assistente IA (${escHtmlIA(modulo)})</span>
-        <button type="button" id="btnFecharIA" aria-label="Fechar assistente" class="text-slate-300 hover:text-white font-bold">✕</button>
+        <button type="button" id="btnFecharIA" aria-label="Fechar assistente" class="text-slate-300 hover:text-white font-bold">X</button>
       </div>
       <div id="logIA" aria-live="polite" class="p-3 space-y-2 max-h-60 overflow-y-auto bg-slate-50"></div>
       <div id="boxConfirmacaoIA" class="hidden p-2.5 bg-amber-50 border-t border-amber-200 space-y-1.5">
@@ -34,7 +41,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
         </div>
       </div>
       <form id="formIA" class="p-2.5 border-t flex gap-1.5">
-        <input id="inpIA" type="text" autocomplete="off" placeholder="Ex.: orçamento para Maria, 3 itens..."
+        <input id="inpIA" type="text" autocomplete="off" placeholder="${escHtmlIA(placeholder)}"
           class="flex-1 bg-slate-100 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amplaOrange" />
         <button type="submit" class="px-3 py-2 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white font-bold disabled:opacity-60">Enviar</button>
       </form>
@@ -109,6 +116,11 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
         return;
       }
       if (typeof onAplicarAcao === "function") onAplicarAcao(acaoPendente);
+      window.dispatchEvent(
+        new CustomEvent("ampla:ia-acao-aplicada", {
+          detail: { modulo, acao: acaoPendente }
+        })
+      );
       acaoPendente = null;
       boxConf.classList.add("hidden");
       addMsg("Sistema", d.mensagem || "Ação aplicada na tela. Revise e clique em Gravar.");
