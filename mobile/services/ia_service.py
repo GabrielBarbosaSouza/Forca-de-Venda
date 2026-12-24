@@ -6,7 +6,8 @@ from urllib.error import HTTPError, URLError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 ACOES_PERMITIDAS = {
     "CLIENTES": {"buscar_cliente", "preparar_cliente"},
     "ORCAMENTOS": {"preparar_orcamento", "preparar_conversao_pedido"},
@@ -23,7 +24,14 @@ ACOES_PERMITIDAS = {
 
 def obter_modelo_gemini() -> str:
     modelo = (os.getenv("GEMINI_MODEL") or "").strip()
-    return modelo or DEFAULT_GEMINI_MODEL
+    if not modelo or modelo.endswith("gemini-2.5-flash"):
+        return DEFAULT_GEMINI_MODEL
+    return modelo.removeprefix("models/")
+
+
+def obter_base_url_gemini() -> str:
+    base = (os.getenv("GEMINI_API_BASE") or "").strip().rstrip("/")
+    return base or DEFAULT_GEMINI_BASE_URL
 
 
 def diagnostico_ia() -> dict:
@@ -31,6 +39,7 @@ def diagnostico_ia() -> dict:
     return {
         "configurada": bool(api_key),
         "modelo": obter_modelo_gemini(),
+        "base_url": obter_base_url_gemini(),
         "timeout_segundos": _ler_timeout(),
     }
 
@@ -120,7 +129,7 @@ def _chamar_gemini(modelo: str, api_key: str, modulo: str, mensagem: str, contex
         {"modulo": (modulo or "").upper(), "mensagem": mensagem, "contexto": contexto or {}},
         ensure_ascii=False,
     )
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+    endpoint = f"{obter_base_url_gemini()}/models/{modelo}:generateContent"
     corpo = {
         "systemInstruction": {"parts": [{"text": _montar_instrucao_modulo(modulo)}]},
         "contents": [{"role": "user", "parts": [{"text": prompt_usuario}]}],
