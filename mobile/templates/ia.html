@@ -41,7 +41,7 @@
         </div>
       </div>
       <button type="button" onclick="toggleDrawer(false)"
-              class="text-slate-400 hover:text-white text-lg px-2 py-1" aria-label="Fechar menu">✕</button>
+              class="text-slate-400 hover:text-white text-sm px-2 py-1" aria-label="Fechar menu">X</button>
     </div>
 
     <div class="p-3 border-b border-white/10">
@@ -83,7 +83,7 @@
         </p>
         <a href="/ia"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold bg-white/10 border-l-4 border-amplaOrange text-white transition">
-          <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-orange-500/20 text-amplaOrange text-xs font-bold">✦</span>
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-orange-500/20 text-amplaOrange text-[10px] font-bold">IA</span>
           <span>ampla.ia</span>
         </a>
       </div>
@@ -97,12 +97,11 @@
       {% endif %}
       <a href="{{ url_for('auth.logout') }}"
          class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-white/10 hover:bg-red-500/20 hover:text-red-200 text-slate-200 font-bold transition">
-        <span>↪</span>
         <span>Sair</span>
       </a>
       <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1">
         <span class="truncate">Base: <strong class="text-white">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
-        <span class="text-emerald-400 font-semibold shrink-0">● Online</span>
+        <span class="text-emerald-400 font-semibold shrink-0">Online</span>
       </div>
     </div>
   </aside>
@@ -111,11 +110,11 @@
   <header class="ampla-ia-topbar text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
     <div class="flex items-center gap-3 min-w-0">
       <button type="button" onclick="toggleDrawer(true)"
-              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-lg leading-none shrink-0" aria-label="Abrir menu">
-        ☰
+              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-bold leading-none shrink-0" aria-label="Abrir menu">
+        MENU
       </button>
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-orange-500/20 text-amplaOrange font-bold shrink-0">✦</span>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex h-7 px-2 items-center justify-center rounded-lg bg-orange-500/20 text-amplaOrange text-xs font-bold shrink-0">IA</span>
         <div class="truncate">
           <h1 class="text-sm font-bold leading-tight truncate">ampla.ia</h1>
           <p class="text-[11px] text-slate-300 leading-tight truncate">Assistente de Clientes, Orçamentos e Pedidos</p>
@@ -136,36 +135,36 @@
 
   <!-- Área Central do Chat -->
   <main class="flex-1 overflow-y-auto px-4 py-6">
-    <div id="chatContainer" class="max-w-3xl mx-auto space-y-5">
+    <div id="chatContainer" class="max-w-3xl mx-auto space-y-4">
 
       <!-- Tela de Boas-vindas -->
       <section id="boasVindas" class="text-center py-10 space-y-6">
-        <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/15 text-amplaOrange text-2xl font-bold shadow-sm">
-          ✦
+        <div class="inline-flex h-12 px-4 items-center justify-center rounded-xl bg-orange-500/15 text-amplaOrange text-sm font-bold tracking-wide">
+          ampla.ia
         </div>
         <div class="space-y-2">
-          <h2 class="text-2xl font-bold text-slate-800">Como posso ajudar hoje?</h2>
+          <h2 class="text-xl font-bold text-slate-800">Como posso ajudar hoje?</h2>
           <p class="text-sm text-slate-500 max-w-md mx-auto">
-            Converse com a <strong>ampla.ia</strong> para consultar ou preparar cadastros de clientes, orçamentos e pedidos de venda.
+            Consulte ou prepare cadastros de clientes, orçamentos e pedidos de venda.
           </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto text-left pt-2">
           <button type="button" onclick="usarSugestao('Quero montar um orçamento novo para um cliente')"
-                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
-            <p class="text-xs font-bold text-amplaOrange mb-1">📄 Orçamento</p>
-            <p class="text-xs text-slate-600">Montar um orçamento sem baixa de estoque</p>
+                  class="ampla-ia-sugestao p-4 rounded-xl bg-white border border-slate-200 transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">Orçamento</p>
+            <p class="text-xs text-slate-600">Montar orçamento sem baixa de estoque</p>
           </button>
 
           <button type="button" onclick="usarSugestao('Quero cadastrar ou buscar um cliente / fornecedor')"
-                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
-            <p class="text-xs font-bold text-amplaOrange mb-1">👥 Clientes</p>
+                  class="ampla-ia-sugestao p-4 rounded-xl bg-white border border-slate-200 transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">Clientes</p>
             <p class="text-xs text-slate-600">Buscar ou preparar novo cadastro</p>
           </button>
 
           <button type="button" onclick="usarSugestao('Quero criar um pedido de venda')"
-                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
-            <p class="text-xs font-bold text-amplaOrange mb-1">🛒 Pedido de Venda</p>
+                  class="ampla-ia-sugestao p-4 rounded-xl bg-white border border-slate-200 transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">Pedido de Venda</p>
             <p class="text-xs text-slate-600">Gerar proposta de pedido para revisão</p>
           </button>
         </div>
@@ -181,18 +180,21 @@
                 placeholder="Peça um orçamento, cliente ou pedido de venda..."
                 onkeydown="tratarEnter(event)"
                 oninput="autoAjustarAltura(this)"
-                class="ampla-ia-input flex-1 resize-none max-h-36 bg-slate-50 border border-slate-300 rounded-2xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 bg-white transition"></textarea>
+                class="ampla-ia-input flex-1 resize-none max-h-36 bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 bg-white transition"></textarea>
       <button id="btnEnviar" type="submit"
-              class="ampla-ia-btn-primario h-11 px-5 rounded-2xl disabled:opacity-50 text-sm font-bold transition shrink-0">
+              class="ampla-ia-btn-primario h-11 px-5 rounded-xl disabled:opacity-50 text-sm font-bold transition shrink-0">
         Enviar
       </button>
     </form>
     <p class="text-center text-[11px] text-slate-400 mt-1.5">
-      As ações propostas pela ampla.ia sempre exigem sua confirmação antes de gravar no sistema.
+      As ações propostas pela ampla.ia exigem confirmação antes de gravar no sistema.
     </p>
   </footer>
 
   <script>
+    const ROTAS_CHAT = ["/api/ia/chat", "/ia/chat", "/api/ia/responder", "/api/ia/enviar"];
+    let rotaChatAtiva = null;
+
     function toggleDrawer(abrir) {
       const backdrop = document.getElementById("drawerBackdrop");
       const drawer = document.getElementById("drawerMenu");
@@ -250,9 +252,7 @@
       const div = document.createElement("div");
       div.className = "flex justify-end";
       div.innerHTML = `
-        <div class="ampla-ia-bolha-usuario max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">
-          ${escHtml(texto)}
-        </div>
+        <div class="ampla-ia-bolha-usuario rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm whitespace-pre-wrap break-words shadow-sm">${escHtml(texto)}</div>
       `;
       container.appendChild(div);
       rolarParaFinal();
@@ -264,16 +264,14 @@
       div.id = "bolhaDigitando";
       div.className = "flex justify-start items-start gap-2.5";
       div.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-orange-500/15 text-amplaOrange flex items-center justify-center text-xs font-bold shrink-0">✦</div>
-        <div class="ampla-ia-bolha-ia rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-400 shadow-sm">
-          Pensando...
-        </div>
+        <div class="h-7 px-2 rounded-lg bg-orange-500/15 text-amplaOrange flex items-center justify-center text-[11px] font-bold shrink-0">IA</div>
+        <div class="ampla-ia-bolha-ia rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-slate-400 shadow-sm">Consultando...</div>
       `;
       container.appendChild(div);
       rolarParaFinal();
     }
 
-    function adicionarBolhaIA(texto, acao) {
+    function adicionarBolhaIA(texto, acao, erro = false) {
       document.getElementById("bolhaDigitando")?.remove();
       const container = document.getElementById("chatContainer");
       const div = document.createElement("div");
@@ -283,7 +281,7 @@
       if (acao && acao.tipo) {
         const acaoAttr = escHtml(JSON.stringify(acao));
         htmlAcao = `
-          <div class="ampla-ia-acao-card mt-3 p-3 rounded-xl text-xs space-y-2">
+          <div class="ampla-ia-acao-card mt-2.5 p-3 rounded-xl text-xs space-y-2">
             <p class="font-bold">Ação sugerida: <span class="text-amplaOrange">${escHtml(acao.tipo)}</span></p>
             <button type="button" data-acao="${acaoAttr}" onclick="confirmarAcao(this)"
                     class="ampla-ia-btn-primario px-3 py-1.5 rounded-lg font-bold transition">
@@ -293,15 +291,39 @@
         `;
       }
 
+      const classeBolha = erro ? "ampla-ia-erro border" : "ampla-ia-bolha-ia";
       div.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-orange-500/15 text-amplaOrange flex items-center justify-center text-xs font-bold shrink-0">✦</div>
-        <div class="ampla-ia-bolha-ia max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">
+        <div class="h-7 px-2 rounded-lg bg-orange-500/15 text-amplaOrange flex items-center justify-center text-[11px] font-bold shrink-0">IA</div>
+        <div class="${classeBolha} rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm whitespace-pre-wrap break-words shadow-sm">
           <div>${escHtml(texto)}</div>
           ${htmlAcao}
         </div>
       `;
       container.appendChild(div);
       rolarParaFinal();
+    }
+
+    async function chamarChatComFallback(payload) {
+      const candidatas = rotaChatAtiva
+        ? [rotaChatAtiva, ...ROTAS_CHAT.filter((r) => r !== rotaChatAtiva)]
+        : ROTAS_CHAT;
+
+      let ultimoStatus = null;
+      for (const rota of candidatas) {
+        const resp = await fetch(rota, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (resp.status === 404) {
+          ultimoStatus = 404;
+          continue;
+        }
+        rotaChatAtiva = rota;
+        const data = await resp.json().catch(() => ({}));
+        return { ok: resp.ok, status: resp.status, data };
+      }
+      return { ok: false, status: ultimoStatus || 404, data: {} };
     }
 
     async function enviarMensagem(e) {
@@ -319,22 +341,29 @@
       adicionarBolhaDigitando();
 
       try {
-        const resp = await fetch("/api/ia/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            modulo: "AMPLA_IA",
-            mensagem: texto,
-            contexto: { origem: "chat_principal" }
-          })
+        const resultado = await chamarChatComFallback({
+          modulo: "AMPLA_IA",
+          mensagem: texto,
+          contexto: { origem: "chat_principal" }
         });
-        const data = await resp.json().catch(() => ({}));
+
+        if (!resultado.ok) {
+          adicionarBolhaIA(
+            `Não foi possível consultar a IA (HTTP ${resultado.status}). Verifique o registro da rota no backend.`,
+            null,
+            true
+          );
+          return;
+        }
+
+        const data = resultado.data || {};
         adicionarBolhaIA(
-          data.resposta || data.mensagem || "Não foi possível obter resposta agora.",
-          data.acao || null
+          data.resposta || data.mensagem || "Sem resposta do serviço de IA.",
+          data.acao || null,
+          false
         );
       } catch {
-        adicionarBolhaIA("Erro de comunicação com o servidor. Tente novamente.", null);
+        adicionarBolhaIA("Erro de comunicação com o servidor.", null, true);
       } finally {
         btn.disabled = false;
         inp.focus();
@@ -363,16 +392,16 @@
         });
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.status === "sucesso") {
-          botao.textContent = "Confirmado ✓";
+          botao.textContent = "Confirmado";
           botao.classList.remove("ampla-ia-btn-primario");
-          botao.classList.add("bg-emerald-600", "text-white");
+          botao.classList.add("bg-emerald-700", "text-white");
         } else {
           botao.disabled = false;
-          botao.textContent = "Erro — tentar novamente";
+          botao.textContent = "Erro - tentar novamente";
         }
       } catch {
         botao.disabled = false;
-        botao.textContent = "Erro — tentar novamente";
+        botao.textContent = "Erro - tentar novamente";
       }
     }
   </script>

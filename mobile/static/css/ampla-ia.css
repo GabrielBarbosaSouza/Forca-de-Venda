@@ -55,11 +55,15 @@
   background: var(--card);
   border: 1px solid var(--borda);
   color: var(--grafite);
+  width: fit-content;
+  max-width: min(78%, 720px);
 }
 
 .ampla-ia-bolha-usuario {
   background: var(--grafite);
   color: var(--card);
+  width: fit-content;
+  max-width: min(75%, 640px);
 }
 
 .ampla-ia-acao-card {
