@@ -70,10 +70,20 @@ def _ler_timeout() -> int:
         return 30
 
 
-def _mensagem_fora_de_escopo(mensagem: str) -> bool:
+def _mensagem_fora_de_escopo(mensagem: str, contexto: dict | None = None) -> bool:
     texto = (mensagem or "").strip().lower()
     if not texto:
         return False
+
+    ctx = contexto or {}
+    if ctx.get("ultima_acao") or ctx.get("ultima_resposta"):
+        acompanhamento = (
+            "o que", "qual", "como", "isso", "acima", "anterior",
+            "altera", "muda", "confirma", "fez", "fiz", "explica",
+        )
+        if any(p in texto for p in acompanhamento):
+            return False
+
     termos_sistema = (
         "cliente", "fornecedor", "cadastro", "cpf", "cnpj",
         "orçamento", "orcamento", "pedido", "venda", "item", "produto",
@@ -83,20 +93,34 @@ def _mensagem_fora_de_escopo(mensagem: str) -> bool:
     )
     if any(t in texto for t in termos_sistema):
         return False
+
     return any(re.search(padrao, texto) for padrao in PADROES_FORA_ESCOPO)
+
+
+def _detectar_multi_etapa(mensagem: str) -> bool:
+    texto = (mensagem or "").strip().lower()
+    pede_cliente = any(t in texto for t in ("cadastr", "criar cliente", "novo cliente", "cliente "))
+    pede_movimento = any(t in texto for t in ("pedido", "orçamento", "orcamento"))
+    conector = any(t in texto for t in (" e depois ", " depois ", " e fazer ", " e criar ", " e montar ", " em seguida "))
+    return pede_cliente and pede_movimento and conector
 
 
 def _montar_instrucao_modulo(modulo: str) -> str:
     mod = (modulo or "AMPLA_IA").upper()
     base = (
         "Você é um assistente integrado EXCLUSIVAMENTE ao sistema Força de Venda (Ampla Tecnologia / SisAmpla). "
-        "REGRA OBRIGATÓRIA DE ESCOPO: Responda APENAS sobre o sistema Força de Venda, clientes/fornecedores, "
-        "orçamentos, pedidos de venda, regras fiscais/operacionais do módulo e o próprio assistente. "
+        "REGRA 1 (ESCOPO): Responda APENAS sobre o sistema Força de Venda, clientes/fornecedores, "
+        "orçamentos, pedidos de venda, regras fiscais/operacionais e perguntas sobre o que você acabou de propor. "
         "Se o usuário fizer qualquer pergunta fora do sistema (história, atualidades, ciência, entretenimento, "
         "matemática solta, vida pessoal, código genérico não ligado ao sistema), NÃO responda o conteúdo e "
         f'retorne EXATAMENTE: {{"resposta": "{MENSAGEM_FORA_ESCOPO}", "acao": null}}. '
-        "Nunca acesse banco diretamente; apenas proponha uma ação estruturada quando o usuário pedir "
-        "para criar ou alterar dados. Nunca peça ou repita senhas, tokens ou chaves. "
+        "REGRA 2 (APENAS PREENCHER NA TELA): Nunca acesse ou grave no banco diretamente; apenas proponha uma ação "
+        "estruturada com os campos conhecidos no 'payload' para preencher a tela e o usuário revisar/salvar. "
+        "REGRA 3 (UM PASSO DE CADA VEZ): Se o usuário pedir mais de uma operação na mesma mensagem "
+        "(ex.: cadastrar um cliente E depois fazer um pedido ou orçamento para ele), avise explicitamente que é necessário "
+        "fazer um passo de cada vez: proponha SOMENTE a primeira ação (ex.: 'preparar_cliente') com os dados informados "
+        "e oriente que, após confirmar e salvar o cliente na tela, ele deve pedir o pedido ou orçamento. "
+        "Nunca peça ou repita senhas, tokens ou chaves. "
         "Responda SEMPRE em JSON válido no formato: "
         '{"resposta": "texto curto e objetivo em pt-BR", "acao": null | {"tipo": "...", "payload": {...}}}.'
     )
@@ -194,8 +218,9 @@ def _chamar_gemini(modelo: str, api_key: str, modulo: str, mensagem: str, contex
 
 def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None) -> dict:
     modelo_configurado = obter_modelo_gemini()
+    ctx = contexto if isinstance(contexto, dict) else {}
 
-    if _mensagem_fora_de_escopo(mensagem):
+    if _mensagem_fora_de_escopo(mensagem, ctx):
         return {
             "status": "ok",
             "resposta": MENSAGEM_FORA_ESCOPO,
@@ -212,6 +237,7 @@ def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None
             "modelo": modelo_configurado,
         }
 
+    aviso_multi_etapa = _detectar_multi_etapa(mensagem)
     modelos_tentativa = [modelo_configurado]
     if modelo_configurado != DEFAULT_GEMINI_MODEL:
         modelos_tentativa.append(DEFAULT_GEMINI_MODEL)
@@ -219,9 +245,17 @@ def consultar_ia_modulo(modulo: str, mensagem: str, contexto: dict | None = None
     ultimo_erro = None
     for idx, modelo in enumerate(modelos_tentativa):
         try:
-            raw = _chamar_gemini(modelo, api_key, modulo, mensagem, contexto or {})
+            raw = _chamar_gemini(modelo, api_key, modulo, mensagem, ctx)
             texto = _extrair_texto_gemini(raw)
             resposta, acao = _parsear_resposta_modelo(modulo, texto)
+
+            if aviso_multi_etapa and "um passo de cada vez" not in resposta.lower():
+                resposta = (
+                    "Para segurança dos dados, é preciso fazer um passo de cada vez. "
+                    + resposta
+                    + " Depois de confirmar e salvar o cliente, peça o pedido ou orçamento."
+                )
+
             return {
                 "status": "ok",
                 "resposta": resposta,

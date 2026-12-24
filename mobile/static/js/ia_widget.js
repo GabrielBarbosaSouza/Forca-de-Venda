@@ -35,6 +35,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
       <div id="logIA" aria-live="polite" class="p-3 space-y-2 max-h-60 overflow-y-auto bg-slate-50"></div>
       <div id="boxConfirmacaoIA" class="hidden p-2.5 bg-amber-50 border-t border-amber-200 space-y-1.5">
         <p id="textoAcaoIA" class="font-semibold text-amber-900"></p>
+        <div id="detalheAcaoIA" class="text-[11px] text-slate-700 space-y-0.5"></div>
         <div class="flex gap-2">
           <button type="button" id="btnConfirmarIA" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-60">Confirmar e aplicar</button>
           <button type="button" id="btnDescartarIA" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold">Cancelar</button>
@@ -50,6 +51,8 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
   document.body.appendChild(wrapper);
 
   let acaoPendente = null;
+  let ultimaRespostaIA = null;
+  let ultimaAcaoIA = null;
   let enviando = false;
 
   const btnToggle = wrapper.querySelector("#btnToggleIA");
@@ -57,6 +60,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
   const painel = wrapper.querySelector("#painelIA");
   const log = wrapper.querySelector("#logIA");
   const boxConf = wrapper.querySelector("#boxConfirmacaoIA");
+  const detalheAcao = wrapper.querySelector("#detalheAcaoIA");
   const form = wrapper.querySelector("#formIA");
   const inp = wrapper.querySelector("#inpIA");
   const btnEnviar = form.querySelector('button[type="submit"]');
@@ -92,6 +96,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
 
   btnDescartar.addEventListener("click", () => {
     acaoPendente = null;
+    if (detalheAcao) detalheAcao.innerHTML = "";
     boxConf.classList.add("hidden");
   });
 
@@ -122,6 +127,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
         })
       );
       acaoPendente = null;
+      if (detalheAcao) detalheAcao.innerHTML = "";
       boxConf.classList.add("hidden");
       addMsg("Sistema", d.mensagem || "Ação aplicada na tela. Revise e clique em Gravar.");
     } catch {
@@ -142,7 +148,12 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
     enviando = true;
     if (btnEnviar) btnEnviar.disabled = true;
     try {
-      const ctx = typeof getContexto === "function" ? (getContexto() || {}) : {};
+      const ctxBase = typeof getContexto === "function" ? (getContexto() || {}) : {};
+      const ctx = {
+        ...ctxBase,
+        ultima_resposta: ultimaRespostaIA || null,
+        ultima_acao: ultimaAcaoIA || null
+      };
       const r = await fetch("/api/ia/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -150,7 +161,7 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
           modulo,
           mensagem: msg,
           contexto: ctx,
-          movchave: ctx.movchave || null
+          movchave: ctxBase.movchave || null
         })
       });
       const d = await r.json().catch(() => ({}));
@@ -158,12 +169,23 @@ function iniciarWidgetIA({ modulo, getContexto, onAplicarAcao }) {
         addMsg("IA", d.mensagem || d.resposta || `Erro HTTP ${r.status}.`);
         return;
       }
-      addMsg("IA", d.resposta || d.mensagem || "Sem resposta.");
+
+      ultimaRespostaIA = d.resposta || d.mensagem || null;
+      ultimaAcaoIA = d.acao || null;
+      addMsg("IA", ultimaRespostaIA || "Sem resposta.");
 
       if (d.acao && d.acao.tipo) {
         acaoPendente = d.acao;
         const resumo = d.acao.descricao || d.acao.tipo;
         wrapper.querySelector("#textoAcaoIA").textContent = `Ação sugerida: ${resumo}`;
+        if (detalheAcao) {
+          const entries = Object.entries(d.acao.payload || {}).filter(
+            ([, v]) => v !== null && v !== undefined && String(v).trim() !== ""
+          );
+          detalheAcao.innerHTML = entries
+            .map(([k, v]) => `<div><strong>${escHtmlIA(k)}:</strong> ${escHtmlIA(typeof v === "object" ? JSON.stringify(v) : v)}</div>`)
+            .join("");
+        }
         boxConf.classList.remove("hidden");
       }
     } catch {

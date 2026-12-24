@@ -1,4 +1,6 @@
 (function () {
+  const CHAVE_STORAGE_ACAO = "ampla_ia_acao_pendente";
+
   const MODULO_MAP = {
     clientes: "CLIENTES",
     pedidos: "PEDIDOS",
@@ -127,6 +129,32 @@
     return false;
   }
 
+  function consumirAcaoPendenteSession() {
+    let raw = null;
+    try {
+      raw = sessionStorage.getItem(CHAVE_STORAGE_ACAO);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+
+    try {
+      const dado = JSON.parse(raw);
+      const moduloAtual = detectarModulo();
+      if (!dado || !dado.acao) return;
+      if (dado.modulo && dado.modulo !== moduloAtual) return;
+
+      sessionStorage.removeItem(CHAVE_STORAGE_ACAO);
+      setTimeout(() => {
+        aplicarAcaoNaTela(dado.acao, moduloAtual);
+      }, 150);
+    } catch {
+      try {
+        sessionStorage.removeItem(CHAVE_STORAGE_ACAO);
+      } catch {}
+    }
+  }
+
   function ajustarPlaceholderWidget() {
     const modulo = detectarModulo();
     const texto = PLACEHOLDERS_MODULO[modulo];
@@ -152,5 +180,6 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     ajustarPlaceholderWidget();
+    consumirAcaoPendenteSession();
   });
 })();
