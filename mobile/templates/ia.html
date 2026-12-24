@@ -24,11 +24,9 @@
 </head>
 <body class="ampla-ia-body h-screen overflow-hidden flex flex-col antialiased">
 
-  <!-- Backdrop do Drawer Mobile -->
   <div id="drawerBackdrop" onclick="toggleDrawer(false)"
        class="fixed inset-0 bg-black/50 z-40 hidden"></div>
 
-  <!-- Menu Lateral (Drawer) -->
   <aside id="drawerMenu"
          class="ampla-ia-drawer fixed top-0 left-0 h-full w-72 text-white z-50 transform -translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
     <div class="p-4 flex items-center justify-between border-b border-white/10">
@@ -41,7 +39,7 @@
         </div>
       </div>
       <button type="button" onclick="toggleDrawer(false)"
-              class="text-slate-400 hover:text-white text-sm px-2 py-1" aria-label="Fechar menu">X</button>
+              class="text-slate-400 hover:text-white text-xs font-bold px-2 py-1" aria-label="Fechar menu">FECHAR</button>
     </div>
 
     <div class="p-3 border-b border-white/10">
@@ -53,9 +51,7 @@
 
     <nav class="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
       <div>
-        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">
-          Módulos
-        </p>
+        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">Módulos</p>
         <div class="space-y-1">
           <a href="/clientes"
              class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition">
@@ -78,12 +74,10 @@
       </div>
 
       <div class="pt-3 border-t border-white/10">
-        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">
-          IA
-        </p>
+        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">IA</p>
         <a href="/ia"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold bg-white/10 border-l-4 border-amplaOrange text-white transition">
-          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-orange-500/20 text-amplaOrange text-[10px] font-bold">IA</span>
+          <span class="inline-flex h-5 px-1.5 items-center justify-center rounded bg-orange-500/20 text-amplaOrange text-[10px] font-bold">IA</span>
           <span>ampla.ia</span>
         </a>
       </div>
@@ -101,23 +95,22 @@
       </a>
       <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1">
         <span class="truncate">Base: <strong class="text-white">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
-        <span class="text-emerald-400 font-semibold shrink-0">Online</span>
+        <span id="statusModeloDrawer" class="text-slate-300 font-semibold shrink-0">Verificando</span>
       </div>
     </div>
   </aside>
 
-  <!-- Topo -->
   <header class="ampla-ia-topbar text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
     <div class="flex items-center gap-3 min-w-0">
       <button type="button" onclick="toggleDrawer(true)"
-              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-bold leading-none shrink-0" aria-label="Abrir menu">
+              class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-xs font-bold leading-none shrink-0" aria-label="Abrir menu">
         MENU
       </button>
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="inline-flex h-7 px-2 items-center justify-center rounded-lg bg-orange-500/20 text-amplaOrange text-xs font-bold shrink-0">IA</span>
         <div class="truncate">
           <h1 class="text-sm font-bold leading-tight truncate">ampla.ia</h1>
-          <p class="text-[11px] text-slate-300 leading-tight truncate">Assistente de Clientes, Orçamentos e Pedidos</p>
+          <p id="subtituloTopo" class="text-[11px] text-slate-300 leading-tight truncate">Assistente de Clientes, Orçamentos e Pedidos</p>
         </div>
       </div>
     </div>
@@ -133,13 +126,13 @@
     </div>
   </header>
 
-  <!-- Área Central do Chat -->
   <main class="flex-1 overflow-y-auto px-4 py-6">
     <div id="chatContainer" class="max-w-3xl mx-auto space-y-4">
 
-      <!-- Tela de Boas-vindas -->
+      <div id="alertaConfigIA" class="hidden ampla-ia-erro rounded-xl px-4 py-2.5 text-xs font-semibold"></div>
+
       <section id="boasVindas" class="text-center py-10 space-y-6">
-        <div class="inline-flex h-12 px-4 items-center justify-center rounded-xl bg-orange-500/15 text-amplaOrange text-sm font-bold tracking-wide">
+        <div class="inline-flex h-11 px-4 items-center justify-center rounded-xl bg-orange-500/15 text-amplaOrange text-sm font-bold tracking-wide">
           ampla.ia
         </div>
         <div class="space-y-2">
@@ -173,7 +166,6 @@
     </div>
   </main>
 
-  <!-- Barra de Digitação Fixa no Rodapé -->
   <footer class="bg-white border-t border-slate-200 px-4 py-3 shrink-0">
     <form id="formChatIA" onsubmit="enviarMensagem(event)" class="max-w-3xl mx-auto flex items-end gap-2">
       <textarea id="inputMensagem" rows="1"
@@ -239,10 +231,13 @@
     function novaConversa() {
       const container = document.getElementById("chatContainer");
       const boasVindas = document.getElementById("boasVindas");
+      const alerta = document.getElementById("alertaConfigIA");
       [...container.children].forEach((filho) => {
-        if (filho.id !== "boasVindas") filho.remove();
+        if (filho.id !== "boasVindas" && filho.id !== "alertaConfigIA") filho.remove();
       });
-      if (boasVindas) boasVindas.classList.remove("hidden");
+      if (boasVindas && (!alerta || alerta.classList.contains("hidden"))) {
+        boasVindas.classList.remove("hidden");
+      }
       toggleDrawer(false);
     }
 
@@ -271,7 +266,7 @@
       rolarParaFinal();
     }
 
-    function adicionarBolhaIA(texto, acao, erro = false) {
+    function adicionarBolhaIA(texto, acao, erro = false, aviso = "") {
       document.getElementById("bolhaDigitando")?.remove();
       const container = document.getElementById("chatContainer");
       const div = document.createElement("div");
@@ -282,7 +277,7 @@
         const acaoAttr = escHtml(JSON.stringify(acao));
         htmlAcao = `
           <div class="ampla-ia-acao-card mt-2.5 p-3 rounded-xl text-xs space-y-2">
-            <p class="font-bold">Ação sugerida: <span class="text-amplaOrange">${escHtml(acao.tipo)}</span></p>
+            <p class="font-bold">Ação proposta: <span class="text-amplaOrange">${escHtml(acao.tipo)}</span></p>
             <button type="button" data-acao="${acaoAttr}" onclick="confirmarAcao(this)"
                     class="ampla-ia-btn-primario px-3 py-1.5 rounded-lg font-bold transition">
               Confirmar e registrar
@@ -291,12 +286,17 @@
         `;
       }
 
-      const classeBolha = erro ? "ampla-ia-erro border" : "ampla-ia-bolha-ia";
+      const htmlAviso = aviso
+        ? `<p class="mt-2 text-[11px] text-amber-700 font-medium">${escHtml(aviso)}</p>`
+        : "";
+
+      const classeBolha = erro ? "ampla-ia-erro" : "ampla-ia-bolha-ia";
       div.innerHTML = `
         <div class="h-7 px-2 rounded-lg bg-orange-500/15 text-amplaOrange flex items-center justify-center text-[11px] font-bold shrink-0">IA</div>
         <div class="${classeBolha} rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm whitespace-pre-wrap break-words shadow-sm">
           <div>${escHtml(texto)}</div>
           ${htmlAcao}
+          ${htmlAviso}
         </div>
       `;
       container.appendChild(div);
@@ -347,20 +347,26 @@
           contexto: { origem: "chat_principal" }
         });
 
+        const data = resultado.data || {};
         if (!resultado.ok) {
-          adicionarBolhaIA(
-            `Não foi possível consultar a IA (HTTP ${resultado.status}). Verifique o registro da rota no backend.`,
-            null,
-            true
-          );
+          const msgErro =
+            data.resposta ||
+            data.mensagem ||
+            `Não foi possível consultar a IA (HTTP ${resultado.status}).`;
+          adicionarBolhaIA(msgErro, null, true, data.aviso_log || "");
           return;
         }
 
-        const data = resultado.data || {};
+        if (data.modelo) {
+          const sub = document.getElementById("subtituloTopo");
+          if (sub) sub.textContent = `Assistente (${data.modelo})`;
+        }
+
         adicionarBolhaIA(
           data.resposta || data.mensagem || "Sem resposta do serviço de IA.",
           data.acao || null,
-          false
+          false,
+          data.aviso_log || ""
         );
       } catch {
         adicionarBolhaIA("Erro de comunicação com o servidor.", null, true);
@@ -397,13 +403,40 @@
           botao.classList.add("bg-emerald-700", "text-white");
         } else {
           botao.disabled = false;
-          botao.textContent = "Erro - tentar novamente";
+          botao.textContent = data.mensagem || "Erro - tentar novamente";
         }
       } catch {
         botao.disabled = false;
         botao.textContent = "Erro - tentar novamente";
       }
     }
+
+    async function verificarStatusIA() {
+      const badge = document.getElementById("statusModeloDrawer");
+      const alerta = document.getElementById("alertaConfigIA");
+      try {
+        const resp = await fetch("/api/ia/status");
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (badge) badge.textContent = "Indisponível";
+          return;
+        }
+        if (badge) {
+          badge.textContent = data.configurada ? "Online" : "Sem chave";
+          badge.className = data.configurada
+            ? "text-emerald-400 font-semibold shrink-0"
+            : "text-amber-300 font-semibold shrink-0";
+        }
+        if (!data.configurada && alerta) {
+          alerta.textContent = "GEMINI_API_KEY não configurada no ambiente do serviço.";
+          alerta.classList.remove("hidden");
+        }
+      } catch {
+        if (badge) badge.textContent = "Sem status";
+      }
+    }
+
+    verificarStatusIA();
   </script>
 </body>
 </html>

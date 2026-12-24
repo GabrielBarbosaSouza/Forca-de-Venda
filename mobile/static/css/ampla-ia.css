@@ -16,6 +16,9 @@
   --erro-bg: #FFF1F0;
   --erro-borda: #FFA39E;
   --erro-texto: #CF1322;
+  --ok-bg: #ECFDF5;
+  --ok-borda: #A7F3D0;
+  --ok-texto: #065F46;
 }
 
 * {
@@ -86,4 +89,12 @@
   background: var(--erro-bg);
   border: 1px solid var(--erro-borda);
   color: var(--erro-texto);
+  width: fit-content;
+  max-width: min(82%, 760px);
+}
+
+.ampla-ia-aviso {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-borda);
+  color: var(--ok-texto);
 }
