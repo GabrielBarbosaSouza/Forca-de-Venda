@@ -27,6 +27,14 @@ def _montar_instrucao_modulo(modulo: str) -> str:
             "Orçamentos usam MOVTIPO='S', MOVTIPO2='O' e CFOP sem baixa de estoque."
         ),
         "PEDIDOS": "Ações permitidas: preparar_pedido. Pedidos usam MOVTIPO='S', MOVTIPO2='P'.",
+        "AMPLA_IA": (
+            "Você está no modo ampla.ia (chat unificado). "
+            "O usuário pode pedir ajuda ou ações para Clientes/Fornecedores, Orçamentos e Pedidos de Venda. "
+            "Ações permitidas: buscar_cliente, preparar_cliente, preparar_orcamento, "
+            "preparar_conversao_pedido, preparar_pedido. "
+            "Orçamentos usam MOVTIPO='S', MOVTIPO2='O' e CFOP sem baixa de estoque. "
+            "Pedidos usam MOVTIPO='S', MOVTIPO2='P'."
+        ),
     }
     return f"{base} {regras.get((modulo or '').upper(), '')}"
 

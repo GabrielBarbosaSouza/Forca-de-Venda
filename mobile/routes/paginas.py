@@ -21,3 +21,9 @@ def tela_pedidos():
 @login_obrigatorio
 def tela_orcamentos():
     return render_template("orcamentos.html")
+
+
+@paginas_bp.route("/ia")
+@login_obrigatorio
+def tela_ia():
+    return render_template("ia.html")

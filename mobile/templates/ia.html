@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ampla.ia — Ampla Tecnologia</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.ico') }}" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ampla-ia.css') }}" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amplaOrange: "#FF6A00",
+            amplaOrangeHover: "#E25B00",
+            amplaDark: "#262626",
+            amplaDarker: "#1C1C1C"
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="ampla-ia-body h-screen overflow-hidden flex flex-col antialiased">
+
+  <!-- Backdrop do Drawer Mobile -->
+  <div id="drawerBackdrop" onclick="toggleDrawer(false)"
+       class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+
+  <!-- Menu Lateral (Drawer) -->
+  <aside id="drawerMenu"
+         class="ampla-ia-drawer fixed top-0 left-0 h-full w-72 text-white z-50 transform -translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
+    <div class="p-4 flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <img src="{{ url_for('static', filename='img/logo-ampla.png') }}" alt="Ampla"
+             class="w-9 h-9 rounded-xl object-cover shrink-0" />
+        <div>
+          <p class="text-sm font-bold leading-tight">Ampla Tecnologia</p>
+          <p class="text-[11px] text-amplaOrange font-semibold leading-tight">Força de Venda</p>
+        </div>
+      </div>
+      <button type="button" onclick="toggleDrawer(false)"
+              class="text-slate-400 hover:text-white text-lg px-2 py-1" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <div class="p-3 border-b border-white/10">
+      <button type="button" onclick="novaConversa()"
+              class="ampla-ia-btn-primario w-full py-2.5 px-4 rounded-xl text-sm font-bold transition shadow-sm">
+        + Nova Conversa
+      </button>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
+      <div>
+        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">
+          Módulos
+        </p>
+        <div class="space-y-1">
+          <a href="/clientes"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition">
+            <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Clientes / Fornecedores</span>
+          </a>
+
+          <a href="/pedidos"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Pedido de Venda</span>
+          </a>
+
+          <a href="/orcamentos"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition">
+            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+            <span>Orçamento</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/10">
+        <p class="ampla-ia-label px-3 pb-2 text-[10px] font-bold uppercase">
+          IA
+        </p>
+        <a href="/ia"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold bg-white/10 border-l-4 border-amplaOrange text-white transition">
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-orange-500/20 text-amplaOrange text-xs font-bold">✦</span>
+          <span>ampla.ia</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="p-4 border-t border-white/10 bg-black/25 space-y-3 text-xs">
+      {% if session.get('usuario_nome') %}
+      <div class="text-slate-300 truncate">
+        Usuário: <strong class="text-white">{{ session.get('usuario_nome') }}</strong>
+      </div>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}"
+         class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-white/10 hover:bg-red-500/20 hover:text-red-200 text-slate-200 font-bold transition">
+        <span>↪</span>
+        <span>Sair</span>
+      </a>
+      <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1">
+        <span class="truncate">Base: <strong class="text-white">{{ nome_base_fdb }} - {{ versao_firebird }}</strong></span>
+        <span class="text-emerald-400 font-semibold shrink-0">● Online</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Topo -->
+  <header class="ampla-ia-topbar text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <button type="button" onclick="toggleDrawer(true)"
+              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-lg leading-none shrink-0" aria-label="Abrir menu">
+        ☰
+      </button>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-orange-500/20 text-amplaOrange font-bold shrink-0">✦</span>
+        <div class="truncate">
+          <h1 class="text-sm font-bold leading-tight truncate">ampla.ia</h1>
+          <p class="text-[11px] text-slate-300 leading-tight truncate">Assistente de Clientes, Orçamentos e Pedidos</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="hidden md:flex items-center gap-2">
+      <a href="/clientes" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">Clientes / Fornecedores</a>
+      <a href="/pedidos" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">Pedido de Venda</a>
+      <a href="/orcamentos" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">Orçamento</a>
+      <button type="button" onclick="novaConversa()"
+              class="ampla-ia-btn-primario ml-1 px-3.5 py-1.5 rounded-xl text-xs font-bold transition">
+        + Nova
+      </button>
+    </div>
+  </header>
+
+  <!-- Área Central do Chat -->
+  <main class="flex-1 overflow-y-auto px-4 py-6">
+    <div id="chatContainer" class="max-w-3xl mx-auto space-y-5">
+
+      <!-- Tela de Boas-vindas -->
+      <section id="boasVindas" class="text-center py-10 space-y-6">
+        <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/15 text-amplaOrange text-2xl font-bold shadow-sm">
+          ✦
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-2xl font-bold text-slate-800">Como posso ajudar hoje?</h2>
+          <p class="text-sm text-slate-500 max-w-md mx-auto">
+            Converse com a <strong>ampla.ia</strong> para consultar ou preparar cadastros de clientes, orçamentos e pedidos de venda.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto text-left pt-2">
+          <button type="button" onclick="usarSugestao('Quero montar um orçamento novo para um cliente')"
+                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">📄 Orçamento</p>
+            <p class="text-xs text-slate-600">Montar um orçamento sem baixa de estoque</p>
+          </button>
+
+          <button type="button" onclick="usarSugestao('Quero cadastrar ou buscar um cliente / fornecedor')"
+                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">👥 Clientes</p>
+            <p class="text-xs text-slate-600">Buscar ou preparar novo cadastro</p>
+          </button>
+
+          <button type="button" onclick="usarSugestao('Quero criar um pedido de venda')"
+                  class="ampla-ia-sugestao p-4 rounded-2xl bg-white border border-slate-200 shadow-sm transition">
+            <p class="text-xs font-bold text-amplaOrange mb-1">🛒 Pedido de Venda</p>
+            <p class="text-xs text-slate-600">Gerar proposta de pedido para revisão</p>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Barra de Digitação Fixa no Rodapé -->
+  <footer class="bg-white border-t border-slate-200 px-4 py-3 shrink-0">
+    <form id="formChatIA" onsubmit="enviarMensagem(event)" class="max-w-3xl mx-auto flex items-end gap-2">
+      <textarea id="inputMensagem" rows="1"
+                placeholder="Peça um orçamento, cliente ou pedido de venda..."
+                onkeydown="tratarEnter(event)"
+                oninput="autoAjustarAltura(this)"
+                class="ampla-ia-input flex-1 resize-none max-h-36 bg-slate-50 border border-slate-300 rounded-2xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 bg-white transition"></textarea>
+      <button id="btnEnviar" type="submit"
+              class="ampla-ia-btn-primario h-11 px-5 rounded-2xl disabled:opacity-50 text-sm font-bold transition shrink-0">
+        Enviar
+      </button>
+    </form>
+    <p class="text-center text-[11px] text-slate-400 mt-1.5">
+      As ações propostas pela ampla.ia sempre exigem sua confirmação antes de gravar no sistema.
+    </p>
+  </footer>
+
+  <script>
+    function toggleDrawer(abrir) {
+      const backdrop = document.getElementById("drawerBackdrop");
+      const drawer = document.getElementById("drawerMenu");
+      if (!backdrop || !drawer) return;
+      backdrop.classList.toggle("hidden", !abrir);
+      drawer.classList.toggle("-translate-x-full", !abrir);
+    }
+
+    function autoAjustarAltura(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 144) + "px";
+    }
+
+    function tratarEnter(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("formChatIA").requestSubmit();
+      }
+    }
+
+    function usarSugestao(texto) {
+      const inp = document.getElementById("inputMensagem");
+      inp.value = texto;
+      autoAjustarAltura(inp);
+      inp.focus();
+    }
+
+    function escHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function rolarParaFinal() {
+      const main = document.querySelector("main");
+      if (main) main.scrollTop = main.scrollHeight;
+    }
+
+    function novaConversa() {
+      const container = document.getElementById("chatContainer");
+      const boasVindas = document.getElementById("boasVindas");
+      [...container.children].forEach((filho) => {
+        if (filho.id !== "boasVindas") filho.remove();
+      });
+      if (boasVindas) boasVindas.classList.remove("hidden");
+      toggleDrawer(false);
+    }
+
+    function adicionarBolhaUsuario(texto) {
+      document.getElementById("boasVindas")?.classList.add("hidden");
+      const container = document.getElementById("chatContainer");
+      const div = document.createElement("div");
+      div.className = "flex justify-end";
+      div.innerHTML = `
+        <div class="ampla-ia-bolha-usuario max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">
+          ${escHtml(texto)}
+        </div>
+      `;
+      container.appendChild(div);
+      rolarParaFinal();
+    }
+
+    function adicionarBolhaDigitando() {
+      const container = document.getElementById("chatContainer");
+      const div = document.createElement("div");
+      div.id = "bolhaDigitando";
+      div.className = "flex justify-start items-start gap-2.5";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-orange-500/15 text-amplaOrange flex items-center justify-center text-xs font-bold shrink-0">✦</div>
+        <div class="ampla-ia-bolha-ia rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-400 shadow-sm">
+          Pensando...
+        </div>
+      `;
+      container.appendChild(div);
+      rolarParaFinal();
+    }
+
+    function adicionarBolhaIA(texto, acao) {
+      document.getElementById("bolhaDigitando")?.remove();
+      const container = document.getElementById("chatContainer");
+      const div = document.createElement("div");
+      div.className = "flex justify-start items-start gap-2.5";
+
+      let htmlAcao = "";
+      if (acao && acao.tipo) {
+        const acaoAttr = escHtml(JSON.stringify(acao));
+        htmlAcao = `
+          <div class="ampla-ia-acao-card mt-3 p-3 rounded-xl text-xs space-y-2">
+            <p class="font-bold">Ação sugerida: <span class="text-amplaOrange">${escHtml(acao.tipo)}</span></p>
+            <button type="button" data-acao="${acaoAttr}" onclick="confirmarAcao(this)"
+                    class="ampla-ia-btn-primario px-3 py-1.5 rounded-lg font-bold transition">
+              Confirmar e registrar
+            </button>
+          </div>
+        `;
+      }
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-orange-500/15 text-amplaOrange flex items-center justify-center text-xs font-bold shrink-0">✦</div>
+        <div class="ampla-ia-bolha-ia max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3 text-sm whitespace-pre-wrap shadow-sm">
+          <div>${escHtml(texto)}</div>
+          ${htmlAcao}
+        </div>
+      `;
+      container.appendChild(div);
+      rolarParaFinal();
+    }
+
+    async function enviarMensagem(e) {
+      e.preventDefault();
+      const inp = document.getElementById("inputMensagem");
+      const btn = document.getElementById("btnEnviar");
+      const texto = inp.value.trim();
+      if (!texto) return;
+
+      inp.value = "";
+      autoAjustarAltura(inp);
+      btn.disabled = true;
+
+      adicionarBolhaUsuario(texto);
+      adicionarBolhaDigitando();
+
+      try {
+        const resp = await fetch("/api/ia/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            modulo: "AMPLA_IA",
+            mensagem: texto,
+            contexto: { origem: "chat_principal" }
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        adicionarBolhaIA(
+          data.resposta || data.mensagem || "Não foi possível obter resposta agora.",
+          data.acao || null
+        );
+      } catch {
+        adicionarBolhaIA("Erro de comunicação com o servidor. Tente novamente.", null);
+      } finally {
+        btn.disabled = false;
+        inp.focus();
+      }
+    }
+
+    async function confirmarAcao(botao) {
+      let acao = null;
+      try {
+        acao = JSON.parse(botao.dataset.acao || "null");
+      } catch {
+        acao = null;
+      }
+      if (!acao) return;
+
+      botao.disabled = true;
+      botao.textContent = "Registrando...";
+      try {
+        const resp = await fetch("/api/ia/confirmar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            modulo: "AMPLA_IA",
+            acao
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.status === "sucesso") {
+          botao.textContent = "Confirmado ✓";
+          botao.classList.remove("ampla-ia-btn-primario");
+          botao.classList.add("bg-emerald-600", "text-white");
+        } else {
+          botao.disabled = false;
+          botao.textContent = "Erro — tentar novamente";
+        }
+      } catch {
+        botao.disabled = false;
+        botao.textContent = "Erro — tentar novamente";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ from .auth import login_obrigatorio
 
 ia_bp = Blueprint("ia", __name__)
 
-MODULOS_VALIDOS = {"CLIENTES", "ORCAMENTOS", "PEDIDOS"}
+MODULOS_VALIDOS = {"CLIENTES", "ORCAMENTOS", "PEDIDOS", "AMPLA_IA"}
 
 
 def _registrar_conversa(cursor, *, movchave, modulo, usucodigo, papel, mensagem, acao_json=None, confirmado="N"):

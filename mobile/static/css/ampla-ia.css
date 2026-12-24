@@ -1,0 +1,85 @@
+:root {
+  --laranja: #FF6A00;
+  --laranja-hover: #E25B00;
+  --laranja-escuro: #E05A00;
+  --grafite: #444444;
+  --texto: #222222;
+  --muted: #666666;
+  --texto-suave: #6B7280;
+  --fundo: #F3F4F6;
+  --card: #FFFFFF;
+  --borda: #D8DCE3;
+  --topo-escuro: #262626;
+  --drawer-escuro: #1C1C1C;
+  --destaque-suave: #FFF3EA;
+  --destaque-fundo: #FFF8F2;
+  --erro-bg: #FFF1F0;
+  --erro-borda: #FFA39E;
+  --erro-texto: #CF1322;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.ampla-ia-body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+}
+
+.ampla-ia-topbar {
+  background: var(--topo-escuro);
+  border-bottom: 2px solid var(--laranja);
+}
+
+.ampla-ia-drawer {
+  background: var(--drawer-escuro);
+}
+
+.ampla-ia-label {
+  color: #9CA3AF;
+  letter-spacing: 0.08em;
+}
+
+.ampla-ia-btn-primario {
+  background: var(--laranja);
+  color: var(--card);
+}
+
+.ampla-ia-btn-primario:hover {
+  background: var(--laranja-hover);
+}
+
+.ampla-ia-bolha-ia {
+  background: var(--card);
+  border: 1px solid var(--borda);
+  color: var(--grafite);
+}
+
+.ampla-ia-bolha-usuario {
+  background: var(--grafite);
+  color: var(--card);
+}
+
+.ampla-ia-acao-card {
+  background: var(--destaque-fundo);
+  border: 1px solid var(--laranja);
+  color: var(--texto);
+}
+
+.ampla-ia-sugestao:hover {
+  border-color: var(--laranja);
+  background: var(--destaque-suave);
+}
+
+.ampla-ia-input:focus {
+  border-color: var(--laranja);
+  outline: none;
+}
+
+.ampla-ia-erro {
+  background: var(--erro-bg);
+  border: 1px solid var(--erro-borda);
+  color: var(--erro-texto);
+}

@@ -41,22 +41,32 @@
         <button type="button" onclick="toggleDrawer(false); novoOrcamento();" class="w-full py-2.5 px-4 rounded-xl bg-amplaOrange hover:bg-amplaOrangeHover text-white text-xs font-bold">+ Novo Orçamento</button>
         <button type="button" onclick="toggleDrawer(false); abrirModalOrcamentos();" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold">Pesquisar Orçamentos</button>
       </div>
-      <div class="p-3.5">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Módulos</p>
-        <nav class="space-y-1.5">
-          <a href="/orcamentos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border-l-4 border-amplaOrange text-white text-xs font-bold">
-            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
-            <span>Orçamento</span>
+      <div class="p-3.5 space-y-4">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Módulos</p>
+          <nav class="space-y-1.5">
+            <a href="/clientes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
+              <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
+              <span>Clientes / Fornecedores</span>
+            </a>
+            <a href="/pedidos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
+              <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+              <span>Pedido de Venda</span>
+            </a>
+            <a href="/orcamentos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border-l-4 border-amplaOrange text-white text-xs font-bold">
+              <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
+              <span>Orçamento</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="pt-2 border-t border-white/10">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">IA</p>
+          <a href="/ia" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-orange-500/20 text-amplaOrange text-xs font-bold">✦</span>
+            <span>ampla.ia</span>
           </a>
-          <a href="/pedidos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
-            <img src="{{ url_for('static', filename='img/cart.png') }}" alt="" class="w-4 h-4 object-contain" />
-            <span>Pedido de Venda</span>
-          </a>
-          <a href="/clientes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 text-xs font-semibold">
-            <img src="{{ url_for('static', filename='img/customer.png') }}" alt="" class="w-4 h-4 object-contain" />
-            <span>Clientes / Fornecedores</span>
-          </a>
-        </nav>
+        </div>
       </div>
     </div>
     <div class="bg-amplaDarker border-t border-white/10 p-3.5 space-y-2 text-xs">
